@@ -159,6 +159,10 @@
 .stage-icon {color:var(--primary)}
 .vote-group.buyer {border-top:3px solid var(--buyer)}
 .vote-group.seller {border-top:3px solid var(--seller)}
+.vote-group.room-vote {grid-column:1/-1;border-top:3px solid var(--primary)}
+.room-vote .group-title {color:var(--primary)}
+.room-vote .group-title>div {flex-wrap:wrap}
+.flip-front .ai-helper,.flip-back .ai-helper {font-size:13px;color:var(--muted)}
 .decision-chip {box-shadow:inset 0 0 0 1px var(--border)}
 .evidence-card.buyer .check-icon {background:var(--buyer-tint);color:var(--buyer-ink)}
 .evidence-card.seller .check-icon {background:var(--seller-tint);color:var(--seller-ink)}
