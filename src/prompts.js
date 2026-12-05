@@ -20,6 +20,7 @@ export const inspectionSchema = object({
   defects: { type: 'array', items: defectSchema },
   evidence: { type: 'array', items: object({
     check: enumString(['chat', 'complaint_vs_scan', 'cause', 'timeline', 'history']),
+    headline: { type: 'string', minLength: 1 },
     finding: string, quote: string, supports: enumString(['buyer', 'seller', 'unclear'])
   }) },
   matchesComplaint: { type: 'boolean' },
@@ -34,6 +35,7 @@ Run all five evidence checks:
 - cause: assess visible signs of shipping damage versus wear or misuse, including packaging. If no packaging is visible in any photo, explicitly say so and tag that finding unclear. Do not invent damage or infer a cause with certainty.
 - timeline: compare delivery, first complaint and return window.
 - history: describe buyer claims and listing complaints as context, not proof of fault.
+Give every evidence item a plain-language headline of at most 8 words, such as "Buyer first said it worked".
 Tag each finding buyer, seller or unclear according to whom it supports. Use an empty quote when no direct quote applies.
 Return a recommendation decision of refund_buyer, side_with_seller or partial_refund with reasons. Keep that verdict separate from the evidence findings.`;
 

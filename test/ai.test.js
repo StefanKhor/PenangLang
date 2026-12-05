@@ -10,7 +10,7 @@ const crack = { type: 'crack', severity: 'severe', photo: 0, x: 0.42, y: 0.31, c
 const scannerDefect = { ...crack, x: 0.5 };
 const goodReply = {
   item: 'earbuds', defects: [crack],
-  evidence: [{ check: 'chat', finding: 'Conflicting statements', quote: '', supports: 'seller' }],
+  evidence: [{ check: 'chat', headline: 'Conflicting statements', finding: 'Conflicting statements', quote: '', supports: 'seller' }],
   matchesComplaint: true,
   recommendation: { decision: 'partial_refund', reasons: ['Timing uncertain'] }
 };
@@ -86,4 +86,11 @@ test('the brief call never receives the recommendation or the route', async () =
 test('a brief missing a section is rejected', async () => {
   const { sellerPosition, ...incomplete } = goodBrief;
   await assert.rejects(makeWriteBrief(async () => incomplete)(briefInput));
+});
+
+test('inspection requires a non-empty headline of eight words or fewer', async () => {
+  for (const headline of [undefined, '', '   ', 42, 'one two three four five six seven eight nine']) {
+    const evidence = [{ ...goodReply.evidence[0], headline }];
+    await assert.rejects(makeInspect(async () => ({ ...goodReply, evidence }))({ photos: [p0], complaint: 'x', record }));
+  }
 });

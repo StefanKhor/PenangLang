@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { routeClaim, tally, splitTally } from '../src/rules.js';
 
 const crack = { type: 'crack', severity: 'severe', confidence: 0.92 };
-const ev = (supports) => ({ check: 'chat', finding: 'x', supports });
+const ev = (supports) => ({ check: 'chat', headline: 'Conflicting statements', finding: 'x', supports });
 
 test('clear matching damage with nothing against the buyer is approved', () => {
   assert.equal(routeClaim({ defects: [crack], evidence: [ev('buyer')], matchesComplaint: true }), 'approve');

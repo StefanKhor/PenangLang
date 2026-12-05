@@ -1,12 +1,13 @@
 import express from 'express';
 import QRCode from 'qrcode';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createStore } from './store.js';
 import { routeClaim } from './rules.js';
 
 const sampleRecord = JSON.parse(readFileSync(new URL('../data/sample-record.json', import.meta.url), 'utf8'));
 const sampleOutput = JSON.parse(readFileSync(new URL('../data/sample-output.json', import.meta.url), 'utf8'));
+const webDir = fileURLToPath(new URL('../web/dist/', import.meta.url));
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
 
 export function createApp({ inspect, writeBrief }) {
@@ -102,6 +103,11 @@ export function createApp({ inspect, writeBrief }) {
     const svg = await QRCode.toString(publicUrl + '/vote/' + req.params.id, { type: 'svg' });
     res.type('svg').send(svg);
   });
+
+  if (existsSync(webDir + 'index.html')) {
+    app.use(express.static(webDir));
+    app.get(['/', '/case/:id', '/vote/:id'], (req, res) => res.sendFile('index.html', { root: webDir }));
+  }
 
   app.get('/case/:id', (req, res) => res.sendFile('case.html', { root: publicDir }));
   app.get('/vote/:id', (req, res) => res.sendFile('vote.html', { root: publicDir }));

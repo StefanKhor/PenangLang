@@ -39,6 +39,11 @@ export function makeInspect(callModel) {
     ];
     const out = await callModel({ system: inspectionPrompt, content, schema: inspectionSchema, schemaName: 'inspection' });
     validate(out, inspectionSchema);
+    for (const { headline } of out.evidence) {
+      if (!headline.trim() || headline.trim().split(/\s+/).length > 8) {
+        throw new Error('Invalid evidence headline');
+      }
+    }
     const checkDefect = defect => {
       validate(defect, defectSchema);
       if (defect.photo >= photos.length) throw new Error('Defect refers to an absent photo');

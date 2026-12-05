@@ -46,6 +46,7 @@ test('sample case opens for voting and hides the AI recommendation', async () =>
   const v = await viewCase(id);
   assert.match(id, /^[a-z0-9]{4}$/);
   assert.equal(v.sample, true);
+  assert.ok(v.evidence.every(e => typeof e.headline === 'string' && e.headline.trim() && e.headline.trim().split(/\s+/).length <= 8));
   assert.equal(v.route, 'jury');
   assert.equal(v.voting.open, true);
   assert.equal(v.result, null);
@@ -138,7 +139,7 @@ const capture = {
 const liveInspection = {
   item: 'Test item',
   defects: [{ type: 'crack', severity: 'severe', photo: 0, x: 0.42, y: 0.31, confidence: 0.92, description: 'Cracked lid' }],
-  evidence: [{ check: 'chat', finding: 'Conflicting statements', quote: '', supports: 'seller' }],
+  evidence: [{ check: 'chat', headline: 'Conflicting statements', finding: 'Conflicting statements', quote: '', supports: 'seller' }],
   matchesComplaint: true,
   recommendation: { decision: 'refund_buyer', reasons: ['Test reason'] }
 };
