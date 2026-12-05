@@ -8,3 +8,7 @@ evidence-poc/.env.*
 
 # Generated product evidence models
 /Products_models/
+
+# Fair Refund (jury)
+jury/.env
+jury/web/dist/
