@@ -1,0 +1,13 @@
+{
+  "name": "evidence-room-poc",
+  "private": true,
+  "scripts": {
+    "start": "node server/server.cjs",
+    "build:reconstruction": "node server/build.cjs",
+    "test": "node --test tests/*.test.cjs",
+    "setup:cpu": "uv venv --cache-dir /private/tmp/evidence-uv-cache --python 3.12 .runtime/python && uv pip install --python .runtime/python/bin/python --cache-dir /private/tmp/evidence-uv-cache -r server/requirements.txt"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  }
+}

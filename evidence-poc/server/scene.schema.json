@@ -1,0 +1,201 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "label",
+    "description",
+    "limitations",
+    "parts",
+    "damageAnnotations"
+  ],
+  "properties": {
+    "label": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "shape",
+          "size",
+          "position",
+          "rotation",
+          "color",
+          "roundness",
+          "roughness",
+          "metalness",
+          "clearcoat"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "shape": {
+            "type": "string",
+            "enum": [
+              "box",
+              "roundedBox",
+              "cylinder",
+              "sphere",
+              "roundedSlab",
+              "ring"
+            ]
+          },
+          "size": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "position": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "rotation": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "color": {
+            "type": "string"
+          },
+          "roundness": {
+            "type": "number"
+          },
+          "roughness": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "metalness": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "clearcoat": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "damageAnnotations": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "observation",
+          "partIndex",
+          "position",
+          "normal",
+          "sourceImage",
+          "sourceRegion",
+          "certainty",
+          "damageType",
+          "visualSeverity",
+          "confidence"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "observation": {
+            "type": "string"
+          },
+          "partIndex": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "position": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "normal": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "sourceImage": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sourceRegion": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "certainty": {
+            "type": "string",
+            "enum": [
+              "visible mark",
+              "uncertain"
+            ]
+          },
+          "damageType": {
+            "type": "string",
+            "enum": [
+              "crack",
+              "scratch",
+              "dent",
+              "chip",
+              "scuff",
+              "other",
+              "unknown"
+            ]
+          },
+          "visualSeverity": {
+            "type": "string",
+            "enum": [
+              "minor",
+              "moderate",
+              "severe",
+              "unknown"
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    }
+  }
+}

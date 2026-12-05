@@ -1,0 +1,42 @@
+'use strict';
+const captureSteps=[
+ ['Front','Support the phone upright without moving it between 3D views. Include all four corners and the entire front surface. Tilt slightly to reduce glare.'],
+ ['Back','Show the entire rear, including cameras. Note in your review if a case covers the phone body.'],
+ ['Left edge','Show the full edge from top to bottom without covering it with fingers.'],
+ ['Right edge','Show the other full edge, including buttons. Keep the camera parallel to the edge.'],
+ ['Top edge','Photograph the top edge straight on. Keep marks and openings in focus.'],
+ ['Bottom edge','Show the charging port, speaker openings and lower corners. Do not insert anything into the port.'],
+ ['Damage close-up','Move closer to the reported damage. Include surrounding surface for context. Tap to focus in your camera app and avoid digital zoom.'],
+ ['Damage · second angle','Photograph the same area from another angle to distinguish a line from a reflection. Do not alter or remove parts just for this photo.']
+];
+const cap={step:0,shots:Array(8).fill(null),pending:null,stream:null,epoch:0};
+function captureMessage(text){$('captureStatus').textContent=text}
+function stopCaptureCamera(){cap.epoch++;if(cap.stream)cap.stream.getTracks().forEach(t=>t.stop());cap.stream=null;$('cameraVideo').srcObject=null;$('cameraVideo').hidden=true;$('captureFrame').hidden=true;$('snapPhoto').hidden=true;$('snapPhoto').disabled=true;$('stopCamera').hidden=true;$('startCamera').disabled=false;$('startCamera').textContent='Start live camera';$('cameraEmpty').hidden=!!(cap.pending||cap.shots[cap.step])}
+function releasePending(){if(cap.pending){URL.revokeObjectURL(cap.pending.url);cap.pending=null}}
+function renderCapture(){const [title,instruction]=captureSteps[cap.step];$('captureStepCount').textContent=`VIEW ${cap.step+1} OF 8`;$('captureStepTitle').textContent=title;$('captureInstruction').textContent=instruction;$('captureSteps').replaceChildren();captureSteps.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=`${cap.shots[i]?'✓ ':''}${i+1}. ${name}`;b.className=(i===cap.step?'current ':'')+(cap.shots[i]?'complete':'');b.setAttribute('aria-current',i===cap.step?'step':'false');b.onclick=()=>goCaptureStep(i);$('captureSteps').append(b)});const shot=cap.pending||cap.shots[cap.step];$('capturePreview').hidden=!shot;if(shot)$('capturePreview').src=shot.url;else $('capturePreview').removeAttribute('src');$('cameraEmpty').hidden=!!shot||!!cap.stream;$('captureConfirm').hidden=!cap.pending;$('capturePrev').disabled=cap.step===0;$('captureNext').disabled=cap.step===7;const n=cap.shots.filter(Boolean).length;$('finishCapture').disabled=!n;$('finishCapture').textContent=`Add ${n} photo${n===1?'':'s'} to evidence`}
+function goCaptureStep(i){stopCaptureCamera();releasePending();cap.step=i;renderCapture();captureMessage('Choose or take a photo for this view. Accepted photos remain in your draft.')}
+$('guidedCapture').onclick=()=>{$('captureDialog').showModal();renderCapture();captureMessage('Add accepted photos to evidence for this inspection. Selected copies go to OpenAI through the server API for automatic solid modeling.')};
+$('captureClose').onclick=()=>$('captureDialog').close();$('captureDialog').addEventListener('close',()=>{stopCaptureCamera();releasePending()});$('captureDialog').addEventListener('cancel',stopCaptureCamera);
+$('capturePrev').onclick=()=>goCaptureStep(cap.step-1);$('captureNext').onclick=()=>goCaptureStep(cap.step+1);
+$('startCamera').onclick=async()=>{stopCaptureCamera();releasePending();renderCapture();if(!navigator.mediaDevices?.getUserMedia){captureMessage('Live camera is unavailable. Use Take / choose photo on mobile or Choose from files. Live preview needs HTTPS or localhost.');return}const epoch=++cap.epoch;$('startCamera').disabled=true;$('startCamera').textContent='Waiting for camera…';captureMessage('Allow camera access in your browser to see a live preview.');try{const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});if(epoch!==cap.epoch||!$('captureDialog').open){stream.getTracks().forEach(t=>t.stop());return}cap.stream=stream;const v=$('cameraVideo');v.srcObject=stream;v.hidden=false;$('capturePreview').hidden=true;$('cameraEmpty').hidden=true;$('captureFrame').hidden=false;await v.play();if(epoch!==cap.epoch)return;$('snapPhoto').hidden=false;$('snapPhoto').disabled=false;$('stopCamera').hidden=false;$('startCamera').textContent='Camera active';captureMessage('Frame the requested view, then choose Take photo. No audio is recorded.')}catch(error){if(epoch!==cap.epoch)return;stopCaptureCamera();renderCapture();const messages={NotAllowedError:'Camera access was not granted. You can still choose a photo from files.',NotFoundError:'No camera was found. Choose a photo from files instead.',NotReadableError:'The camera may be in use. Close it in other apps, retry, or choose a file.'};captureMessage(messages[error.name]||'Camera could not start. Use Take / choose photo or Choose from files instead.')}};
+$('stopCamera').onclick=()=>{stopCaptureCamera();renderCapture();captureMessage('Camera stopped.')};
+async function previewCaptureFile(file,source){
+ if(file.size>25*1024*1024){captureMessage('Please choose a photo smaller than 25 MB.');return}
+ stopCaptureCamera();releasePending();const epoch=cap.epoch,step=cap.step;let url;
+ try{
+  captureMessage('Preparing photo (HEIC files are converted locally)…');
+  const converted=await normalizeEvidenceImage(file);
+  if(!['image/jpeg','image/png','image/webp'].includes(converted.blob.type))throw new Error('Unsupported format. Choose HEIC, JPEG, PNG or WebP.');
+  if(epoch!==cap.epoch||step!==cap.step||!$('captureDialog').open)return;
+  url=URL.createObjectURL(converted.blob);const img=new Image();img.src=url;await img.decode();
+  if(epoch!==cap.epoch||step!==cap.step||!$('captureDialog').open){URL.revokeObjectURL(url);return}
+  if(!img.naturalWidth||!img.naturalHeight)throw new Error('Empty image');
+  cap.pending={url,...converted,name:file.name||`camera-${Date.now()}.jpg`,source,width:img.naturalWidth,height:img.naturalHeight,addedAt:new Date().toISOString()};renderCapture();captureMessage(`Preview: ${img.naturalWidth} × ${img.naturalHeight}${converted.originalBlob?' · HEIC converted; original preserved':''}. Check clarity, then use this photo.`);
+ }catch(error){if(url)URL.revokeObjectURL(url);if(epoch===cap.epoch)captureMessage(error.message||'This photo could not be opened.')}
+}
+for(const id of ['captureFile','captureLibrary'])$(id).onchange=ev=>{const file=ev.target.files[0];ev.target.value='';if(file)previewCaptureFile(file,'selected file (capture time unverified)')};
+$('snapPhoto').onclick=()=>{const v=$('cameraVideo');if(!cap.stream||!v.videoWidth){captureMessage('Wait for the camera preview to become ready.');return}const epoch=cap.epoch,c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);$('snapPhoto').disabled=true;c.toBlob(blob=>{if(epoch!==cap.epoch)return;$('snapPhoto').disabled=false;if(!blob){captureMessage('Capture failed. Try again or choose a file.');return}previewCaptureFile(new File([blob],`camera-${Date.now()}.jpg`,{type:'image/jpeg'}),'live camera')},'image/jpeg',.95)};
+$('retakePhoto').onclick=()=>{releasePending();renderCapture();captureMessage('Take or choose a replacement. Any previously accepted photo remains until replaced.')};
+$('usePhoto').onclick=()=>{if(!cap.pending)return;if(cap.shots[cap.step])URL.revokeObjectURL(cap.shots[cap.step].url);cap.shots[cap.step]={...cap.pending,label:captureSteps[cap.step][0]};cap.pending=null;const next=cap.shots.findIndex((s,i)=>!s&&i>cap.step);if(next>=0)cap.step=next;renderCapture();captureMessage('Photo accepted. Continue to the next view, or add your completed photos to the evidence library.')};
+$('finishCapture').onclick=async()=>{const shots=cap.shots.filter(Boolean);if(!shots.length)return;const first=evidence.length;shots.forEach(s=>evidence.push({...s,label:`Captured · ${s.label}`,type:'image'}));cap.shots=Array(8).fill(null);cap.step=0;releasePending();$('captureDialog').close();selectEvidence(first);await notifyCaseChange()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&cap.stream){stopCaptureCamera();renderCapture();captureMessage('Camera stopped while the page was hidden. Start it again when ready.')}});window.addEventListener('pagehide',stopCaptureCamera);

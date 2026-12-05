@@ -1,0 +1,10 @@
+.DS_Store
+node_modules/
+evidence-poc/.runtime/
+evidence-poc/.reconstruction/
+evidence-poc/.env
+evidence-poc/.env.*
+!evidence-poc/.env.example
+
+# Generated product evidence models
+/Products_models/

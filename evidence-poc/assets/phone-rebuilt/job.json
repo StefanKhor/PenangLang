@@ -1,0 +1,111 @@
+{
+  "id": "f6e4125ebee5731cb173aa04ec96bc67",
+  "engine": "Local photo-aligned reconstruction",
+  "provider": "local",
+  "caseId": "ER-LOCAL-REBUILD",
+  "state": "complete",
+  "kind": "mesh",
+  "generated": true,
+  "photoAligned": true,
+  "progress": 1,
+  "createdAt": "2026-12-05T06:43:42.324Z",
+  "glb": "/assets/phone-rebuilt/model.glb",
+  "annotations": [
+    {
+      "id": 1,
+      "label": "Front screen · upper curved line",
+      "observation": "A curved crack-like line runs from near the top centre to the right edge of the front screen; the affected layer and depth are not established by the photo.",
+      "certainty": "visible mark",
+      "partIndex": 17,
+      "position": [
+        0.203839732888147,
+        1.0286656557998484,
+        0.121
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "sourceRegion": [
+        0.452,
+        0.358,
+        0.108,
+        0.133
+      ],
+      "sourceName": "IMG_7968.HEIC",
+      "evidenceIndex": 1,
+      "sourceTime": null,
+      "damageType": "crack",
+      "visualSeverity": "unknown",
+      "confidence": 0.93
+    },
+    {
+      "id": 2,
+      "label": "Front screen · transverse line",
+      "observation": "A thin, nearly horizontal damage line crosses the upper front surface below the curved line, with its depth unclear.",
+      "certainty": "visible mark",
+      "partIndex": 17,
+      "position": [
+        -0.10908180300500836,
+        0.5672706595905989,
+        0.121
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "sourceRegion": [
+        0.331,
+        0.484,
+        0.226,
+        0.034
+      ],
+      "sourceName": "IMG_7968.HEIC",
+      "evidenceIndex": 1,
+      "sourceTime": null,
+      "damageType": "unknown",
+      "visualSeverity": "unknown",
+      "confidence": 0.61
+    },
+    {
+      "id": 3,
+      "label": "Front screen · long right-hand line",
+      "observation": "A long faint curved damage line follows the right half of the front surface toward the lower edge, partly obscured by reflections.",
+      "certainty": "visible mark",
+      "partIndex": 17,
+      "position": [
+        0.397762938230384,
+        -0.17943138741470813,
+        0.121
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "sourceRegion": [
+        0.461,
+        0.486,
+        0.097,
+        0.341
+      ],
+      "sourceName": "IMG_7968.HEIC",
+      "evidenceIndex": 1,
+      "sourceTime": null,
+      "damageType": "unknown",
+      "visualSeverity": "unknown",
+      "confidence": 0.59
+    }
+  ],
+  "partCount": 21,
+  "schemaVersion": 2,
+  "message": "Solid rebuilt model · three traced front-screen lines · no photo texture.",
+  "limitations": [
+    "Dimensions estimated from photos.",
+    "Lines are traced surface illustrations; their depth and width are not measured.",
+    "No photo texture, reflections or background are applied."
+  ],
+  "damageLineOnly": true
+}

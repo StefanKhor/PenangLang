@@ -1,0 +1,14 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:child_process');
+const {buildGLB}=require('./solid-mesh.cjs');
+function selectedFiles(files){if(files.length<=6)return files;return Array.from({length:6},(_,i)=>files[Math.round(i*(files.length-1)/5)])}
+async function generateCodexMesh(job,{folder,binary='codex',model='gpt-6-astra',save}){
+ const files=selectedFiles(fs.readdirSync(path.join(folder,'input')).filter(n=>n.endsWith('.jpg')).sort()).map(n=>path.join(folder,'input',n));
+ const output=path.join(folder,'scene.json');
+ const prompt=require('./scene-prompt.cjs');
+ job.state='processing';job.progress=.15;job.message='Codex is inspecting the photos and designing solid geometry…';save(job);
+ const args=['exec','--ignore-user-config','--ephemeral','--skip-git-repo-check','--sandbox','read-only','--model',model,'--output-schema',path.join(__dirname,'scene.schema.json'),'--output-last-message',output,'--color','never'];for(const file of files)args.push('--image',file);args.push('--',prompt);
+ await new Promise((resolve,reject)=>{const child=spawn(binary,args,{cwd:folder,stdio:['ignore','ignore','pipe']});let diagnostic='',timedOut=false;const timer=setTimeout(()=>{timedOut=true;child.kill('SIGTERM')},10*60*1000);child.stderr.on('data',b=>{diagnostic=(diagnostic+b).slice(-8000)});child.on('error',error=>{clearTimeout(timer);reject(new Error(`Codex could not start: ${error.code||'runtime error'}. Check the installed Codex CLI.`))});child.on('close',code=>{clearTimeout(timer);if(code===0)return resolve();const auth=/log in|unauthorized|401|authentication/i.test(diagnostic);reject(new Error(timedOut?'Codex generation timed out. Retry this case.':auth?'Codex sign-in is required. Run codex login, then retry.':'Codex generation failed. Check the local Codex runtime, network and usage limits, then retry.'))})});
+ const spec=JSON.parse(fs.readFileSync(output,'utf8'));job.progress=.8;job.message='Building the solid triangle mesh from Codex’s model specification…';save(job);const glb=await buildGLB(spec);fs.mkdirSync(path.join(folder,'model'),{recursive:true});fs.writeFileSync(path.join(folder,'model','model.glb'),glb);job.kind='mesh';job.generated=true;job.state='complete';job.progress=1;job.glb=`/models/${job.id}/model.glb`;job.partCount=spec.parts.length;const manifestPath=path.join(folder,'sources.json');const manifest=fs.existsSync(manifestPath)?JSON.parse(fs.readFileSync(manifestPath,'utf8')):[];job.annotations=require('./annotations.cjs').bindAnnotations(spec,files.map(f=>manifest.find(s=>s.image===path.basename(f))||{source:path.basename(f)}));job.schemaVersion=2;job.limitations=Array.isArray(spec.limitations)?spec.limitations.slice(0,10).map(x=>String(x).slice(0,500)):[];job.message=`Solid model ready · ${spec.parts.length} parts modeled by Codex. AI approximation; verify damage in original photos.`;save(job);
+}
+module.exports={selectedFiles,generateCodexMesh};

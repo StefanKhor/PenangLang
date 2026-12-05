@@ -1,0 +1,419 @@
+{
+  "label": "Phone rebuilt locally from photographs",
+  "description": "Fresh solid geometry with one perspective-corrected source photograph on the screen.",
+  "limitations": [
+    "Dimensions are visually estimated.",
+    "Screen texture retains reflections and any occlusion in the original photograph.",
+    "No measured crack depth or internal damage is reconstructed."
+  ],
+  "parts": [
+    {
+      "name": "New case body",
+      "shape": "roundedSlab",
+      "size": [
+        1.46,
+        3.16,
+        0.19
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "color": "#424345",
+      "roundness": 0.07,
+      "roughness": 0.65,
+      "metalness": 0.05,
+      "clearcoat": 0
+    },
+    {
+      "name": "New rear panel",
+      "shape": "roundedSlab",
+      "size": [
+        1.4,
+        3.09,
+        0.018
+      ],
+      "position": [
+        0,
+        0,
+        -0.101
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "color": "#363739",
+      "roundness": 0.07,
+      "roughness": 0.65,
+      "metalness": 0.05,
+      "clearcoat": 0
+    },
+    {
+      "name": "New screen surround",
+      "shape": "roundedSlab",
+      "size": [
+        1.39,
+        3.08,
+        0.016
+      ],
+      "position": [
+        0,
+        0,
+        0.099
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "color": "#27282A",
+      "roundness": 0.07,
+      "roughness": 0.65,
+      "metalness": 0.05,
+      "clearcoat": 0
+    },
+    {
+      "name": "New camera island",
+      "shape": "roundedSlab",
+      "size": [
+        0.43,
+        0.98,
+        0.065
+      ],
+      "position": [
+        0.405,
+        0.92,
+        -0.14
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "color": "#242527",
+      "roundness": 0.4,
+      "roughness": 0.65,
+      "metalness": 0.05,
+      "clearcoat": 0
+    },
+    {
+      "name": "New camera rim 1",
+      "shape": "ring",
+      "size": [
+        0.35,
+        0.35,
+        0.018
+      ],
+      "position": [
+        0.405,
+        1.15,
+        -0.185
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "color": "#887B48",
+      "roundness": 0.07,
+      "roughness": 0.65,
+      "metalness": 0.65,
+      "clearcoat": 0
+    },
+    {
+      "name": "New lens 1",
+      "shape": "cylinder",
+      "size": [
+        0.305,
+        0.012,
+        0.305
+      ],
+      "position": [
+        0.405,
+        1.15,
+        -0.185
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "color": "#182024",
+      "roundness": 0.07,
+      "roughness": 0.15,
+      "metalness": 0.05,
+      "clearcoat": 1
+    },
+    {
+      "name": "New camera rim 2",
+      "shape": "ring",
+      "size": [
+        0.35,
+        0.35,
+        0.018
+      ],
+      "position": [
+        0.405,
+        0.71,
+        -0.185
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "color": "#887B48",
+      "roundness": 0.07,
+      "roughness": 0.65,
+      "metalness": 0.65,
+      "clearcoat": 0
+    },
+    {
+      "name": "New lens 2",
+      "shape": "cylinder",
+      "size": [
+        0.305,
+        0.012,
+        0.305
+      ],
+      "position": [
+        0.405,
+        0.71,
+        -0.185
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "color": "#182024",
+      "roundness": 0.07,
+      "roughness": 0.15,
+      "metalness": 0.05,
+      "clearcoat": 1
+    },
+    {
+      "name": "New rear flash",
+      "shape": "roundedSlab",
+      "size": [
+        0.075,
+        0.16,
+        0.018
+      ],
+      "position": [
+        0.08,
+        1.15,
+        -0.122
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "color": "#DBD4A3",
+      "roundness": 0.4,
+      "roughness": 0.65,
+      "metalness": 0.05,
+      "clearcoat": 0
+    },
+    {
+      "name": "New volume key",
+      "shape": "roundedBox",
+      "size": [
+        0.018,
+        0.36,
+        0.07
+      ],
+      "position": [
+        0.738,
+        0.63,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "color": "#4B4D4F",
+      "roundness": 0.3,
+      "roughness": 0.65,
+      "metalness": 0.05,
+      "clearcoat": 0
+    },
+    {
+      "name": "New power key",
+      "shape": "roundedBox",
+      "size": [
+        0.018,
+        0.2,
+        0.07
+      ],
+      "position": [
+        0.738,
+        0.18,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "color": "#4B4D4F",
+      "roundness": 0.3,
+      "roughness": 0.65,
+      "metalness": 0.05,
+      "clearcoat": 0
+    },
+    {
+      "name": "New USB port recess",
+      "shape": "roundedBox",
+      "size": [
+        0.25,
+        0.006,
+        0.075
+      ],
+      "position": [
+        0,
+        -1.582,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "color": "#101113",
+      "roundness": 0.3,
+      "roughness": 0.65,
+      "metalness": 0.05,
+      "clearcoat": 0
+    },
+    {
+      "name": "New speaker opening 0",
+      "shape": "cylinder",
+      "size": [
+        0.026,
+        0.006,
+        0.026
+      ],
+      "position": [
+        -0.48,
+        -1.582,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "color": "#101113",
+      "roundness": 0.07,
+      "roughness": 0.65,
+      "metalness": 0.05,
+      "clearcoat": 0
+    },
+    {
+      "name": "New speaker opening 1",
+      "shape": "cylinder",
+      "size": [
+        0.026,
+        0.006,
+        0.026
+      ],
+      "position": [
+        -0.425,
+        -1.582,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "color": "#101113",
+      "roundness": 0.07,
+      "roughness": 0.65,
+      "metalness": 0.05,
+      "clearcoat": 0
+    },
+    {
+      "name": "New speaker opening 2",
+      "shape": "cylinder",
+      "size": [
+        0.026,
+        0.006,
+        0.026
+      ],
+      "position": [
+        -0.37,
+        -1.582,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "color": "#101113",
+      "roundness": 0.07,
+      "roughness": 0.65,
+      "metalness": 0.05,
+      "clearcoat": 0
+    },
+    {
+      "name": "New speaker opening 3",
+      "shape": "cylinder",
+      "size": [
+        0.026,
+        0.006,
+        0.026
+      ],
+      "position": [
+        -0.31499999999999995,
+        -1.582,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "color": "#101113",
+      "roundness": 0.07,
+      "roughness": 0.65,
+      "metalness": 0.05,
+      "clearcoat": 0
+    },
+    {
+      "name": "New speaker opening 4",
+      "shape": "cylinder",
+      "size": [
+        0.026,
+        0.006,
+        0.026
+      ],
+      "position": [
+        -0.26,
+        -1.582,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "color": "#101113",
+      "roundness": 0.07,
+      "roughness": 0.65,
+      "metalness": 0.05,
+      "clearcoat": 0
+    }
+  ]
+}
