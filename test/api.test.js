@@ -175,3 +175,42 @@ test('when inspection fails the case is created from sample output and labelled'
   assert.equal(view.route, 'jury');
   assert.equal(view.result, null);
 });
+
+test('a successful brief is generated separately and the case is not labelled sample', async () => {
+  const original = { ...fakes };
+  const brief = {
+    agreedFacts: [], buyerPosition: 'Buyer position', sellerPosition: 'Seller position',
+    evidenceForBuyer: [], evidenceForSeller: [], uncertainties: []
+  };
+  let seen;
+  fakes.inspect = async () => liveInspection;
+  fakes.writeBrief = async input => { seen = input; return brief; };
+  try {
+    const body = await post('/api/cases', capture, 201);
+    const view = await viewCase(body.caseId);
+    assert.deepEqual(view.brief, brief);
+    assert.equal(view.sample, false);
+    assert.deepEqual(Object.keys(seen).sort(), ['item', 'complaint', 'record', 'defects', 'evidence'].sort());
+    assert.equal(seen.item, liveInspection.item);
+  } finally {
+    Object.assign(fakes, original);
+  }
+});
+
+test('a failed brief keeps the live inspection and uses the labelled sample brief', async () => {
+  const original = { ...fakes };
+  let called = false;
+  fakes.inspect = async () => liveInspection;
+  fakes.writeBrief = async () => { called = true; throw new Error('Brief failed'); };
+  try {
+    const body = await post('/api/cases', capture, 201);
+    const view = await viewCase(body.caseId);
+    assert.equal(called, true);
+    assert.equal(view.sample, true);
+    assert.equal(view.item, liveInspection.item);
+    assert.deepEqual(view.defects, liveInspection.defects);
+    assert.deepEqual(view.brief, (await viewCase(id)).brief);
+  } finally {
+    Object.assign(fakes, original);
+  }
+});

@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { inspectionPrompt, inspectionSchema, defectSchema } from './prompts.js';
+import { inspectionPrompt, inspectionSchema, defectSchema, briefPrompt, briefSchema } from './prompts.js';
 
 // Validate model replies independently of the SDK's structured-output enforcement.
 function validate(value, schema, path = 'reply') {
@@ -69,4 +69,13 @@ export async function openaiCallModel({ system, content, schema, schemaName }) {
     throw new Error('Model did not return a complete structured response');
   }
   return JSON.parse(choice.message.content);
+}
+
+export function makeWriteBrief(callModel) {
+  return async function writeBrief({ item, complaint, record, defects, evidence }) {
+    const content = [{ type: 'text', text: JSON.stringify({ item, complaint, record, defects, evidence }) }];
+    const out = await callModel({ system: briefPrompt, content, schema: briefSchema, schemaName: 'case_brief' });
+    validate(out, briefSchema);
+    return out;
+  };
 }

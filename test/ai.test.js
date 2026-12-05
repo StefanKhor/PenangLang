@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeInspect, openaiCallModel } from '../src/ai.js';
+import { makeInspect, makeWriteBrief, openaiCallModel } from '../src/ai.js';
 
 const record = JSON.parse(readFileSync(new URL('../data/sample-record.json', import.meta.url)));
 const p0 = { side: 'front', dataUrl: 'data:image/jpeg;base64,AA==', source: 'captured' };
@@ -55,4 +55,35 @@ test('missing API key rejects without attempting a live call', async () => {
   } finally {
     if (previous !== undefined) process.env.OPENAI_API_KEY = previous;
   }
+});
+
+const goodBrief = {
+  agreedFacts: ['Delivered on November 25'],
+  buyerPosition: 'The buyer reports a broken lid.',
+  sellerPosition: 'The seller cites the earlier chat.',
+  evidenceForBuyer: ['Visible crack'],
+  evidenceForSeller: ['Earlier chat'],
+  uncertainties: ['Timing of damage']
+};
+const briefInput = {
+  item: goodReply.item, complaint: 'lid broken', record,
+  defects: goodReply.defects, evidence: goodReply.evidence
+};
+
+test('the brief call never receives the recommendation or the route', async () => {
+  let seen;
+  const writeBrief = makeWriteBrief(async req => { seen = req; return goodBrief; });
+  assert.deepEqual(await writeBrief({
+    ...briefInput, recommendation: { decision: 'refund_buyer' }, route: 'jury'
+  }), goodBrief);
+  const sent = JSON.stringify(seen);
+  assert.ok(!sent.includes('refund_buyer'));
+  assert.ok(!sent.includes('recommendation'));
+  assert.ok(!sent.includes('"route"'));
+  assert.deepEqual(JSON.parse(seen.content[0].text), briefInput);
+});
+
+test('a brief missing a section is rejected', async () => {
+  const { sellerPosition, ...incomplete } = goodBrief;
+  await assert.rejects(makeWriteBrief(async () => incomplete)(briefInput));
 });

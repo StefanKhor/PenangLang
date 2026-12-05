@@ -46,17 +46,30 @@ export function createApp({ inspect, writeBrief }) {
     }
 
     let inspection;
+    let sample = false;
+    let brief = sampleOutput.brief;
     try {
       inspection = await inspect({ photos, complaint, record, defects });
     } catch {
       inspection = sampleOutput;
+      sample = true;
     }
+
+    if (!sample) {
+      const { item, defects, evidence } = inspection;
+      try {
+        brief = await writeBrief({ item, complaint, record, defects, evidence });
+      } catch {
+        sample = true;
+      }
+    }
+
     const c = createCase({
       ...inspection,
       complaint, photos, viewerUrl,
-      brief: sampleOutput.brief,
+      brief,
       route: routeClaim(inspection),
-      sample: true
+      sample
     });
     const { id, item, defects: found, route } = publicView(c);
     res.status(201).json({ caseId: id, caseUrl: '/case/' + id, item, defects: found, route });
