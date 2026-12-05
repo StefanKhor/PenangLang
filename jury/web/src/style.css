@@ -375,3 +375,39 @@
 .juror-name{width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;text-align:center}
 .juror-voted{position:absolute;right:-3px;bottom:-2px;border:2px solid var(--surface);border-radius:50%;background:#21845d;color:white;display:grid;place-items:center;width:18px;height:18px}
 .vote-group .avatars{gap:5px;margin:8px 0 9px}
+
+/* Camera capture demo — motion is deliberately scoped to this sequence. */
+.capture-screen{min-height:100svh;background:#0b0d10;color:#f6f5f3;display:flex;flex-direction:column;align-items:center;padding:clamp(18px,4vw,44px);gap:16px}
+.capture-header{width:min(100%,960px);display:flex;justify-content:space-between;align-items:center;color:#ffac79;font-size:12px;font-weight:800;letter-spacing:.14em}
+.capture-header span,.capture-header button{display:flex;align-items:center;gap:8px}
+.capture-header button{color:#d2d5da;font-size:14px;letter-spacing:0;padding:10px 0 10px 16px}
+.capture-header button:hover{color:white}
+.capture-content{width:min(100%,960px);margin:auto;display:grid;gap:20px;justify-items:center;text-align:center}
+.capture-content h1{font-size:clamp(28px,5vw,48px);line-height:1.1;letter-spacing:-.04em;font-weight:850}
+.capture-frame{width:100%;height:clamp(220px,58svh,610px);position:relative;isolation:isolate;overflow:hidden;border:1px solid #3d3a38;border-radius:24px;background:#15191d;box-shadow:0 22px 65px #0008}
+.capture-placeholder,.capture-video,.capture-grid,.capture-dots{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.capture-placeholder{background:radial-gradient(ellipse at 50% 50%,#43403a 0%,#24282c 36%,#111519 80%);animation:capture-placeholder 5s ease-in-out infinite alternate!important}
+.capture-video{object-fit:cover;opacity:0;transition:opacity .4s ease!important}
+.capture-video.live{opacity:1}
+.capture-grid{background-image:linear-gradient(#ffb48816 1px,transparent 1px),linear-gradient(90deg,#ffb48816 1px,transparent 1px);background-size:42px 42px;animation:capture-grid 5s linear infinite!important;mask-image:radial-gradient(ellipse,#000 30%,#0008 90%)}
+.capture-sweep{position:absolute;z-index:2;left:4%;right:4%;top:6%;height:2px;background:#ffc39b;box-shadow:0 0 9px 2px #ff813e,0 -9px 30px 8px #ff814d38;animation:capture-sweep 3s ease-in-out infinite alternate!important;pointer-events:none}
+.capture-corners{position:absolute;inset:clamp(17px,4%,32px);pointer-events:none}
+.capture-corners i{position:absolute;width:clamp(28px,5vw,56px);height:clamp(28px,5vw,56px);border:solid #ff904f;border-width:3px 0 0 3px;border-radius:12px 0 0 0;filter:drop-shadow(0 0 5px #ff874e)}
+.capture-corners i:nth-child(1){top:0;left:0}.capture-corners i:nth-child(2){top:0;right:0;transform:rotate(90deg)}.capture-corners i:nth-child(3){bottom:0;right:0;transform:rotate(180deg)}.capture-corners i:nth-child(4){bottom:0;left:0;transform:rotate(270deg)}
+.capture-dots i{position:absolute;width:5px;height:5px;background:#ffb989;border-radius:50%;box-shadow:0 0 8px #ff8b4d;animation:capture-drift 3.4s ease-in-out infinite alternate!important;animation-delay:var(--dot-delay,0s)!important}
+.capture-lock{position:absolute;z-index:3;left:50%;top:50%;width:49%;height:57%;border:2px solid #ffad73;border-radius:20px;transform:translate(-50%,-50%);animation:capture-lock-in .7s cubic-bezier(.2,.8,.2,1) both,capture-lock-pulse 2s ease-in-out .7s infinite!important;display:grid;place-items:center}
+.capture-chip{position:absolute;top:-14px;left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:6px;background:#ffab72;color:#271307;font-weight:750;font-size:12px;padding:6px 11px;border-radius:999px;box-shadow:0 4px 15px #0005}
+.capture-ring{position:relative;width:76px;height:76px;border-radius:50%;background:#101419b8;display:grid;place-items:center;color:#ffba89;backdrop-filter:blur(4px)}
+.capture-ring svg:first-child{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke:#ffad7330;stroke-width:4}
+.capture-ring svg .capture-ring-progress{stroke:#ffaf78;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;animation:capture-fill 2.9s linear forwards!important}
+.capture-status{display:flex;align-items:center;justify-content:center;gap:9px;font-size:clamp(15px,2.5vw,19px);font-weight:650;color:#e9e5e1;min-height:28px}
+.capture-status span{width:8px;height:8px;border-radius:50%;background:#ff9a60;box-shadow:0 0 12px #ff9a6080}
+.capture-note{font-size:12px;color:#a1a5ab;text-align:center;padding-bottom:env(safe-area-inset-bottom)}
+@keyframes capture-placeholder{from{transform:scale(1)}to{transform:scale(1.12) translateY(2%)}}
+@keyframes capture-grid{to{background-position:42px 42px}}
+@keyframes capture-sweep{from{top:6%}to{top:94%}}
+@keyframes capture-drift{from{transform:translate(-9px,7px);opacity:.45}to{transform:translate(9px,-7px);opacity:.95}}
+@keyframes capture-lock-in{from{transform:translate(-50%,-50%) scale(1.38);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@keyframes capture-lock-pulse{0%,100%{box-shadow:0 0 10px #ff904f44,inset 0 0 12px #ff904f22}50%{box-shadow:0 0 22px #ff904f88,inset 0 0 18px #ff904f44}}
+@keyframes capture-fill{to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.import-screen .import-spinner{animation:import-spin 1s linear infinite!important}}

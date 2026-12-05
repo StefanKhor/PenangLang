@@ -283,20 +283,78 @@ function Phone({id}:{id:string}) {
     <DecisionSheet claim={c} sheet={sheet} onClose={()=>setSheet(null)}/>
   </main>
 }
+function ScanCapture({onSkip}:{onSkip:()=>void}) {
+  const video=useRef<HTMLVideoElement>(null)
+  const [live,setLive]=useState(false),[stage,setStage]=useState(0)
+  useEffect(()=>{
+    let disposed=false,stream:MediaStream|undefined
+    async function openCamera(){
+      try{
+        stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})
+        if(disposed){stream.getTracks().forEach(track=>track.stop());return}
+        const element=video.current
+        if(element){element.srcObject=stream;await element.play();if(!disposed)setLive(true)}
+      }catch{stream?.getTracks().forEach(track=>track.stop())}
+    }
+    void openCamera()
+    const detected=setTimeout(()=>setStage(1),2500),capturing=setTimeout(()=>setStage(2),4000)
+    return()=>{disposed=true;clearTimeout(detected);clearTimeout(capturing);stream?.getTracks().forEach(track=>track.stop())}
+  },[])
+  const status=['Point the camera at the item','Object detected','Capturing 3D scan'][stage]
+  return <main className="capture-screen">
+    <header className="capture-header"><span><Camera size={19}/> 3D SCANNER</span><button onClick={onSkip}>Skip <ChevronRight size={16}/></button></header>
+    <div className="capture-content">
+      <h1>Scan the item</h1>
+      <div className="capture-frame">
+        <div className="capture-placeholder" aria-hidden="true"/>
+        <video ref={video} className={cn('capture-video',live&&'live')} muted autoPlay playsInline aria-label="Camera preview"/>
+        <div className="capture-grid" aria-hidden="true"/>
+        <div className="capture-sweep" aria-hidden="true"/>
+        <div className="capture-corners" aria-hidden="true"><i/><i/><i/><i/></div>
+        <div className="capture-dots" aria-hidden="true">{Array.from({length:8},(_,i)=><i key={i} style={{left:`${[22,68,43,77,32,61,16,83][i]}%`,top:`${[26,23,38,68,75,58,53,42][i]}%`,'--dot-delay':`${-i*.41}s`} as React.CSSProperties}/>)}</div>
+        {stage>0&&<div className="capture-lock"><span className="capture-chip"><CheckCircle2 size={14}/>{status}</span>{stage===2&&<div className="capture-ring" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><circle className="capture-ring-progress" cx="32" cy="32" r="27" pathLength="100"/></svg><ScanLine size={24}/></div>}</div>}
+      </div>
+      <p className="capture-status" aria-live="polite"><span/>{status}</p>
+    </div>
+    <p className="capture-note">Demo capture. The prepared scan result is used.</p>
+  </main>
+}
+const friendlyLoadError=(e:unknown)=>e instanceof TypeError||/load failed|failed to fetch|networkerror|network request failed/i.test((e as Error)?.message||'')?"Can't reach the server. Check it is running, then try again.":(e as Error)?.message||'Something went wrong. Please try again.'
 function Home(){
   const [busy,setBusy]=useState(false),[error,setError]=useState('')
-  const [importing,setImporting]=useState(false),[step,setStep]=useState(0)
-  const started=useRef(false),active=useRef(false)
-  async function importScan(){
+  const [phase,setPhase]=useState<'home'|'capture'|'progress'>('home'),[step,setStep]=useState(0)
+  const [caseUrl,setCaseUrl]=useState('')
+  const started=useRef(false),active=useRef(false),mounted=useRef(true)
+  const importPromise=useRef<Promise<{caseUrl:string}>|null>(null)
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[])
+  function importScan(){
     if(active.current)return
-    active.current=true;setImporting(true);setError('');setStep(0)
-    const timers=[setTimeout(()=>setStep(1),2500),setTimeout(()=>setStep(2),14000)]
-    try{const c=await request<{caseUrl:string}>('/api/cases/import-scan',{});navigate(c.caseUrl)}
-    catch(e){setError((e as Error).message)}
-    finally{timers.forEach(clearTimeout);active.current=false}
+    active.current=true
+    const promise=request<{caseUrl:string}>('/api/cases/import-scan',{})
+    importPromise.current=promise
+    setPhase('capture');setError('');setStep(0);setCaseUrl('')
+    promise.then(c=>{if(mounted.current&&importPromise.current===promise)setCaseUrl(c.caseUrl)},e=>{
+      if(mounted.current&&importPromise.current===promise){setError(friendlyLoadError(e));setPhase('progress');active.current=false}
+    })
   }
-  useEffect(()=>{if(!started.current&&new URLSearchParams(location.search).get('import')==='1'){started.current=true;void importScan()}},[])
-  if(importing)return <main className="import-screen"><div className="import-header"><Logo/><Badge className="live-ai"><span/>Live AI analysis</Badge></div><div className="import-card"><div className="import-orbit"><ScanLine size={48}/></div><span className="import-kicker">SCANNER HANDOFF</span><h1>{error?'Scan import interrupted':'Bringing evidence into focus'}</h1><p>{error?'Check that the scanner is running, then try again.':'Connecting your 3D scan to a fair claims decision.'}</p><div className="import-steps" aria-live="polite">{['Receiving 3D scan','AI validating evidence','Preparing jury'].map((label,i)=>{const Icon=[ScanLine,Sparkles,Users][i];return <div key={label} className={cn('import-step',i===step&&!error&&'current',i<step&&'complete')}><span><Icon size={22}/></span><b>{label}</b>{i<step?<CheckCircle2 size={22}/>:i===step&&!error?<i className="import-spinner"/>:<small>0{i+1}</small>}</div>})}</div>{error&&<><p className="import-error" role="alert">{error}</p><div className="home-actions"><Button onClick={()=>void importScan()}><RotateCcw size={18}/>Retry import</Button><Button variant="outline" onClick={()=>{setImporting(false);setError('')}}>Back to home</Button></div></>}</div></main>
-  return <div className="home"><header className="home-nav"><Logo/><Badge variant="outline">EVIDENCE-LED DECISIONS</Badge></header><main className="home-main"><div className="home-content"><Badge variant="outline"><Sparkles size={15} className="mr-1"/> A BETTER WAY TO RESOLVE CLAIMS</Badge><h1>Fair Refund<span>.</span></h1><p>AI checks the evidence. People decide.</p><div className="home-actions"><Button size="lg" disabled={busy} onClick={async()=>{setBusy(true);try{const c=await request<{caseUrl:string}>('/api/cases/sample',{});navigate(c.caseUrl)}catch(e){setError((e as Error).message);setBusy(false)}}}>{busy?'Loading…':'Load sample claim'} <ArrowRight size={21}/></Button><Button size="lg" disabled={busy} onClick={()=>void importScan()}><ScanLine size={21}/> Import scan from scanner</Button></div>{error&&<p role="alert" className="error">{error}</p>}<div className="home-steps"><span><ScanLine size={20}/> Scan</span><span><Scale size={20}/> AI validation</span><span><Users size={20}/> Human jury</span></div></div><div className="home-art"><div className="art-label"><span className="live-label"><span/> FAIR BY DESIGN</span></div><Balance buyer={0} seller={0} unclear={0} hero/><div className="art-caption"><Avatar role="buyer"/><div><b>Two sides. One fair decision.</b><p>Clarity before judgment.</p></div><Avatar role="seller"/></div></div></main><footer className="home-footer">Fair Refund <span>Built for fairer claims.</span></footer></div>}
+  async function loadSample(){
+    setBusy(true);setError('')
+    try{const c=await request<{caseUrl:string}>('/api/cases/sample',{});if(mounted.current)navigate(c.caseUrl)}
+    catch(e){if(mounted.current){setError(friendlyLoadError(e));setBusy(false)}}
+  }
+  useEffect(()=>{if(!started.current&&new URLSearchParams(location.search).get('import')==='1'){started.current=true;importScan()}},[])
+  useEffect(()=>{
+    if(error)return
+    if(phase==='capture'){const timer=setTimeout(()=>setPhase('progress'),7000);return()=>clearTimeout(timer)}
+    if(phase==='progress'){
+      const timers=[1,2,3].map(i=>setTimeout(()=>setStep(i),i*6000))
+      return()=>timers.forEach(clearTimeout)
+    }
+  },[phase,error])
+  useEffect(()=>{if(phase==='progress'&&step===3&&caseUrl&&!error)navigate(caseUrl)},[phase,step,caseUrl,error])
+  if(phase==='capture')return <ScanCapture onSkip={()=>setPhase('progress')}/>
+  const visibleStep=step===3&&!caseUrl?2:step
+  if(phase==='progress')return <main className="import-screen"><div className="import-header"><Logo/><Badge className="live-ai"><span/>Live AI analysis</Badge></div><div className="import-card"><div className="import-orbit"><ScanLine size={48}/></div><span className="import-kicker">SCANNER HANDOFF</span><h1>{error?'Scan import interrupted':'Bringing evidence into focus'}</h1><p>{error?'The scan import could not be completed.':'Connecting your 3D scan to a fair claims decision.'}</p><div className="import-steps" aria-live="polite">{['Receiving 3D scan','AI validating evidence','Preparing jury'].map((label,i)=>{const Icon=[ScanLine,Sparkles,Users][i];return <div key={label} className={cn('import-step',i===visibleStep&&!error&&'current',i<visibleStep&&'complete')}><span><Icon size={22}/></span><b>{label}</b>{i<visibleStep?<CheckCircle2 size={22}/>:i===visibleStep&&!error?<i className="import-spinner"/>:<small>0{i+1}</small>}</div>})}</div>{error&&<><p className="import-error" role="alert">{error}</p><div className="home-actions"><Button onClick={importScan}><RotateCcw size={18}/>Try again</Button><Button variant="outline" onClick={()=>{setPhase('home');setError('')}}>Back to home</Button></div></>}</div></main>
+  return <div className="home"><header className="home-nav"><Logo/><Badge variant="outline">EVIDENCE-LED DECISIONS</Badge></header><main className="home-main"><div className="home-content"><Badge variant="outline"><Sparkles size={15} className="mr-1"/> A BETTER WAY TO RESOLVE CLAIMS</Badge><h1>Fair Refund<span>.</span></h1><p>AI checks the evidence. People decide.</p><div className="home-actions"><Button size="lg" disabled={busy} onClick={()=>void loadSample()}>{busy?'Loading…':'Load sample claim'} <ArrowRight size={21}/></Button><Button size="lg" disabled={busy} onClick={importScan}><ScanLine size={21}/> Import scan from scanner</Button></div>{error&&<div className="error" role="alert"><p>{error}</p><Button variant="outline" className="mt-3" disabled={busy} onClick={()=>void loadSample()}><RotateCcw size={16}/>Try again</Button></div>}<div className="home-steps"><span><ScanLine size={20}/> Scan</span><span><Scale size={20}/> AI validation</span><span><Users size={20}/> Human jury</span></div></div><div className="home-art"><div className="art-label"><span className="live-label"><span/> FAIR BY DESIGN</span></div><Balance buyer={0} seller={0} unclear={0} hero/><div className="art-caption"><Avatar role="buyer"/><div><b>Two sides. One fair decision.</b><p>Clarity before judgment.</p></div><Avatar role="seller"/></div></div></main><footer className="home-footer">Fair Refund <span>Built for fairer claims.</span></footer></div>}
 function App(){const [path,setPath]=useState(location.pathname);useEffect(()=>{const update=()=>setPath(location.pathname);window.addEventListener('popstate',update);return()=>window.removeEventListener('popstate',update)},[]);const [,route,id]=path.split('/');return route==='case'&&id?<Host key={id} id={decodeURIComponent(id)}/>:route==='vote'&&id?<Phone key={id} id={decodeURIComponent(id)}/>:<Home/>}
 createRoot(document.getElementById('root')!).render(<App/>)
