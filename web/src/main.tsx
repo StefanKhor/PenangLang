@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowRight, ArrowUpRight, ScanLine, Scale, Users, MessageCircle, Clock3, History, PackageSearch, Search, Check, CheckCircle2, ChevronLeft, ChevronRight, LockKeyhole, Sparkles, Hand, RotateCcw, ShoppingBag, Store, CircleHelp, Camera, AlertCircle, Gavel } from 'lucide-react'
 import { Card, Badge, Button, Accordion, AccordionItem, AccordionTrigger, AccordionContent, Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger, Progress, cn } from './components/ui'
@@ -44,39 +44,67 @@ function Avatar({role,large=false,index=0}:{role:Role;large?:boolean;index?:numb
   const buyer=role==='buyer', color=buyer?'var(--buyer)':'var(--seller)', pale=buyer?'var(--buyer-tint)':'var(--seller-tint)', skin=['var(--art-skin-light)','var(--art-skin-deep)','var(--art-skin-medium)'][index%3]
   return <svg className={large?'avatar-large':'avatar'} viewBox="0 0 100 100" role="img" aria-label={buyer?'Buyer juror':'Seller juror'}><rect x="2" y="2" width="96" height="96" rx="29" fill={pale}/><circle cx="50" cy="36" r="19" fill={skin}/><path d={index%2?'M31 32 Q29 9 50 12 Q74 12 69 34 L60 25 35 31Z':'M31 33 Q26 10 49 12 Q72 12 70 33 Q56 31 44 23Z'} fill="var(--ink)"/><path d="M18 83 Q19 57 42 56 L50 66 58 56 Q81 57 82 83 Z" fill={color}/><circle cx="43" cy="37" r="1.7" fill="var(--ink)"/><circle cx="57" cy="37" r="1.7" fill="var(--ink)"/><path d="M44 44 Q50 49 56 44" fill="none" stroke="var(--art-smile)" strokeWidth="2" strokeLinecap="round"/><rect x="64" y="71" width="24" height="24" rx="8" fill="white"/>{buyer?<path d="M70 80h12l-1 9h-10z M73 80v-2a3 3 0 0 1 6 0v2" fill="none" stroke={color} strokeWidth="1.8"/>:<path d="M69 81h14l-2-5H71z M71 82v7h10v-7 M75 89v-5h3v5" fill="none" stroke={color} strokeWidth="1.8"/>}</svg>
 }
-function Balance({buyer,seller,unclear,hero=false}:{buyer:number;seller:number;unclear:number;hero?:boolean}) {
+// One-shot progress for visual counts; reduced motion always shows the final value.
+function useMotionProgress(active:boolean,duration:number) {
+  const [progress,setProgress]=useState(0)
+  const completed=useRef(false)
+  const [reduced,setReduced]=useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(()=>{
+    const media=window.matchMedia('(prefers-reduced-motion: reduce)')
+    const change=()=>setReduced(media.matches)
+    media.addEventListener('change',change)
+    return()=>media.removeEventListener('change',change)
+  },[])
+  useEffect(()=>{
+    if(!active||completed.current)return
+    if(reduced){completed.current=true;setProgress(1);return}
+    let frame=0
+    const start=performance.now()
+    const tick=(now:number)=>{
+      const t=Math.min(1,(now-start)/duration)
+      setProgress(1-Math.pow(1-t,3))
+      if(t<1)frame=requestAnimationFrame(tick)
+      else completed.current=true
+    }
+    frame=requestAnimationFrame(tick)
+    return()=>cancelAnimationFrame(frame)
+  },[active,duration,reduced])
+  return reduced?1:progress
+}
+function Balance({buyer,seller,unclear,hero=false,active=true}:{buyer:number;seller:number;unclear:number;hero?:boolean;active?:boolean}) {
   const target=Math.max(-12,Math.min(12,(seller-buyer)*5))
-  const [tilt,setTilt]=useState(0)
-  useEffect(()=>{const timer=setTimeout(()=>setTilt(target),130);return()=>clearTimeout(timer)},[target])
+  const tilt=active||window.matchMedia('(prefers-reduced-motion: reduce)').matches?target:0
+  const progress=useMotionProgress(active&&!hero,1200)
   return <div className={cn('balance',hero&&'balance-hero')}><svg viewBox="0 0 620 280" role="img" aria-label={hero?'Balanced buyer and seller illustration':buyer+' buyer, '+seller+' seller, '+unclear+' unclear evidence weight'}>
     <defs><pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="var(--border)"/></pattern></defs>
     <rect x="32" y="12" width="556" height="244" rx="8" fill="var(--tint)"/><rect x="32" y="12" width="556" height="244" rx="8" fill="url(#dots)" opacity=".6"/>
     <ellipse cx="310" cy="249" rx="189" ry="12" fill="var(--tint-warm)"/>
     <path d="M310 77 L310 221" stroke="var(--ink)" strokeWidth="13" strokeLinecap="round"/><path d="M254 235 Q259 216 280 216 H340 Q361 216 366 235Z" fill="var(--ink)"/>
-    <g style={{transform:'rotate('+tilt+'deg)',transformOrigin:'310px 78px',transition:'transform 1.1s cubic-bezier(.2,.8,.2,1)'}}>
+    <g style={{transform:'rotate('+tilt+'deg)',transformOrigin:'310px 78px',transition:'transform 1.2s cubic-bezier(.22,1.32,.38,1)'}}>
       <path d="M141 78 Q310 64 479 78" stroke="var(--ink)" strokeWidth="12" fill="none" strokeLinecap="round"/>
-      {[{x:145,n:buyer,color:'var(--buyer)',ink:'var(--buyer-ink)',light:'var(--buyer-tint)',label:'Buyer'},{x:475,n:seller,color:'var(--seller)',ink:'var(--seller-ink)',light:'var(--seller-tint)',label:'Seller'}].map(p=><g key={p.label} transform={'translate('+p.x+' 78)'}><g style={{transform:'rotate('+(-tilt)+'deg)',transformOrigin:'0 0',transition:'transform 1.1s cubic-bezier(.2,.8,.2,1)'}}><path d="M0 0 L-64 108 M0 0 L64 108" stroke={p.color} strokeWidth="3" strokeLinecap="round"/><path d="M-76 107 H76 Q68 149 0 149 Q-68 149 -76 107Z" fill={p.color}/><rect x="-47" y="46" width="94" height="67" rx="8" fill={p.light}/><text y="91" textAnchor="middle" fontWeight="800" fontSize="40" fill={p.ink}>{hero?'✓':p.n}</text><text y="135" textAnchor="middle" fill="var(--ink)" fontSize="19" fontWeight="800">{p.label}</text></g></g>)}
+      {[{x:145,n:buyer,color:'var(--buyer)',ink:'var(--buyer-ink)',light:'var(--buyer-tint)',label:'Buyer'},{x:475,n:seller,color:'var(--seller)',ink:'var(--seller-ink)',light:'var(--seller-tint)',label:'Seller'}].map(p=><g key={p.label} transform={'translate('+p.x+' 78)'}><g style={{transform:'rotate('+(-tilt)+'deg)',transformOrigin:'0 0',transition:'transform 1.2s cubic-bezier(.22,1.32,.38,1)'}}><path d="M0 0 L-64 108 M0 0 L64 108" stroke={p.color} strokeWidth="3" strokeLinecap="round"/><path d="M-76 107 H76 Q68 149 0 149 Q-68 149 -76 107Z" fill={p.color}/><rect x="-47" y="46" width="94" height="67" rx="8" fill={p.light}/><text y="91" textAnchor="middle" fontWeight="800" fontSize="40" fill={p.ink}>{hero?'✓':Math.round(p.n*progress)}</text><text y="135" textAnchor="middle" fill="var(--ink)" fontSize="19" fontWeight="800">{p.label}</text></g></g>)}
     </g>
     <circle cx="310" cy="78" r="14" fill="var(--surface)" stroke="var(--ink)" strokeWidth="6"/>
-    {!hero&&<g><rect x="258" y="149" width="104" height="47" rx="8" fill="var(--surface)" stroke="var(--border)"/><text x="310" y="169" fontSize="20" fontWeight="800" textAnchor="middle" fill="var(--muted)">{unclear}</text><text x="310" y="185" fontSize="12" fontWeight="700" textAnchor="middle" fill="var(--muted)">Unclear</text></g>}
+    {!hero&&<g><rect x="258" y="149" width="104" height="47" rx="8" fill="var(--surface)" stroke="var(--border)"/><text x="310" y="169" fontSize="20" fontWeight="800" textAnchor="middle" fill="var(--muted)">{Math.round(unclear*progress)}</text><text x="310" y="185" fontSize="12" fontWeight="700" textAnchor="middle" fill="var(--muted)">Unclear</text></g>}
     {hero&&<g fill="var(--primary)"><path d="M78 38 l5 10 11 5-11 5-5 10-5-10-11-5 11-5Z"/><path d="M538 30 l4 8 8 4-8 4-4 8-4-8-8-4 8-4Z"/></g>}
   </svg></div>
 }
 function stageTitle(n:number,title:string,Icon:typeof ScanLine){return <div className="stage-title"><div className="number">{n}</div><div><h2>{title}</h2></div><Icon className="stage-icon" size={27}/></div>}
 function Sample({sample,live=false}:{sample:boolean;live?:boolean}){return sample?<Badge variant="sample"><AlertCircle size={13} className="mr-1"/>Sample data</Badge>:live?<Badge className="live-ai"><span/>Live AI analysis</Badge>:null}
 function Photos({claim,phone=false}:{claim:Claim;phone?:boolean}) {
-  const [photo,setPhoto]=useState(0), [pin,setPin]=useState<number|null>(null)
+  const [photo,setPhoto]=useState(0), [pin,setPin]=useState<number|null>(null), [scanning,setScanning]=useState(!phone)
+  useEffect(()=>{const timer=setTimeout(()=>setScanning(false),1600+claim.defects.length*250+650);return()=>clearTimeout(timer)},[])
   const p=claim.photos[photo]
   if(claim.viewerUrl&&!phone)return <div className="viewer"><iframe src={claim.viewerUrl} title="Case viewer"/></div>
   if(!p)return <div className="no-photo"><Camera size={38}/><p>No photos available</p></div>
   const defects=claim.defects.map((d,i)=>({...d,i})).filter(d=>d.photo===photo)
-  return <div className="photo-card"><div className="photo-frame"><img src={p.dataUrl} alt={p.side+' view of '+claim.item}/>{defects.map(d=><button key={d.i} className={'pin '+d.severity} style={{left:d.x*100+'%',top:d.y*100+'%'}} aria-label={d.description} aria-expanded={pin===d.i} onClick={()=>setPin(pin===d.i?null:d.i)}>{d.i+1}</button>)}{pin!==null&&defects.find(d=>d.i===pin)&&<div className="pin-popover"><button onClick={()=>setPin(null)} aria-label="Close defect" className="float-right text-xl">×</button><b className="capitalize">{claim.defects[pin].severity} · {claim.defects[pin].type}</b><p>{claim.defects[pin].description}</p></div>}</div><div className="photo-caption"><span className="capitalize"><Camera size={15}/> {p.side} view</span><Badge variant="outline">{p.source==='captured'?'Captured in app':'Uploaded'}</Badge>{claim.photos.length>1&&<div className="photo-nav"><button aria-label="Previous photo" onClick={()=>{setPhoto((photo+claim.photos.length-1)%claim.photos.length);setPin(null)}}><ChevronLeft size={19}/></button>{photo+1}/{claim.photos.length}<button aria-label="Next photo" onClick={()=>{setPhoto((photo+1)%claim.photos.length);setPin(null)}}><ChevronRight size={19}/></button></div>}</div></div>
+  return <div className="photo-card"><div className={cn("photo-frame",scanning&&"scan-active")}><img src={p.dataUrl} alt={p.side+' view of '+claim.item}/>{defects.map((d,i)=><button key={d.i} className={'pin '+d.severity} style={{left:d.x*100+'%',top:d.y*100+'%',animationDelay:scanning?(1600+i*250)+'ms':undefined}} aria-label={d.description} aria-expanded={pin===d.i} onClick={()=>setPin(pin===d.i?null:d.i)}>{d.i+1}</button>)}{pin!==null&&defects.find(d=>d.i===pin)&&<div className="pin-popover"><button onClick={()=>setPin(null)} aria-label="Close defect" className="float-right text-xl">×</button><b className="capitalize">{claim.defects[pin].severity} · {claim.defects[pin].type}</b><p>{claim.defects[pin].description}</p></div>}</div><div className="photo-caption"><span className="capitalize"><Camera size={15}/> {p.side} view</span><Badge variant="outline">{p.source==='captured'?'Captured in app':'Uploaded'}</Badge>{claim.photos.length>1&&<div className="photo-nav"><button aria-label="Previous photo" onClick={()=>{setScanning(false);setPhoto((photo+claim.photos.length-1)%claim.photos.length);setPin(null)}}><ChevronLeft size={19}/></button>{photo+1}/{claim.photos.length}<button aria-label="Next photo" onClick={()=>{setScanning(false);setPhoto((photo+1)%claim.photos.length);setPin(null)}}><ChevronRight size={19}/></button></div>}</div></div>
 }
 function Defects({defects}:{defects:Defect[]}){return <div className="defects">{defects.length?defects.map((d,i)=><span key={i} className={'defect-chip '+d.severity}><span className="severity-dot"/><b className="capitalize">{d.type}</b><span className="capitalize">{d.severity}</span></span>):<Badge variant="buyer">No visible defects</Badge>}</div>}
 function EvidenceCards({items,phone=false}:{items:Evidence[];phone?:boolean}) {
   const unique=items.filter((e,i)=>items.findIndex(item=>item.check===e.check)===i)
   const shown=phone?[...unique,...items.filter(e=>!unique.includes(e))].filter(juryVisible).slice(0,5):[...items].sort((a,b)=>Number(!juryVisible(a))-Number(!juryVisible(b)))
-  return <div className="evidence-grid">{shown.map((e,i)=>{const [Icon,name]=checkMeta[e.check]||[CircleHelp,'Evidence'];return <Dialog key={i}><DialogTrigger asChild><button type="button" className={'evidence-card '+e.supports+(!juryVisible(e)?' hidden-evidence':'')} aria-label={e.headline+', '+e.strength+' evidence'+(!juryVisible(e)?', Hidden from jury':'')}><div className="evidence-top"><span className="check-icon"><Icon size={21}/></span><span>{name}</span><Strength e={e}/><ArrowUpRight size={17} className="evidence-arrow"/></div><strong>{e.headline||e.finding.split(/\s+/).slice(0,8).join(' ')}</strong>{juryVisible(e)?<Badge variant={e.supports==='unclear'?'default':e.supports}>{supportLabels[e.supports]}</Badge>:<Badge><LockKeyhole size={13} className="mr-1"/>Hidden from jury</Badge>}</button></DialogTrigger><DialogContent><div className="dialog-icon"><Icon size={25}/></div>{juryVisible(e)?<Badge variant={e.supports==='unclear'?'default':e.supports}>{supportLabels[e.supports]}</Badge>:<Badge><LockKeyhole size={13} className="mr-1"/>Hidden from jury</Badge>}<Strength e={e}/><DialogTitle className="text-2xl font-extrabold mt-3">{e.headline||name}</DialogTitle><DialogDescription className="text-muted text-lg mt-3">{e.finding}</DialogDescription>{e.quote&&<blockquote className="quote-detail">“{e.quote}”</blockquote>}</DialogContent></Dialog>})}</div>
+  return <div className="evidence-grid">{shown.map((e,i)=>{const [Icon,name]=checkMeta[e.check]||[CircleHelp,'Evidence'];return <Dialog key={i}><DialogTrigger asChild><button type="button" style={{"--evidence-delay":(i*120)+"ms"} as React.CSSProperties} className={'evidence-card '+e.supports+(!juryVisible(e)?' hidden-evidence':'')} aria-label={e.headline+', '+e.strength+' evidence'+(!juryVisible(e)?', Hidden from jury':'')}><div className="evidence-top"><span className="check-icon"><Icon size={21}/></span><span>{name}</span><Strength e={e}/><ArrowUpRight size={17} className="evidence-arrow"/></div><strong>{e.headline||e.finding.split(/\s+/).slice(0,8).join(' ')}</strong>{juryVisible(e)?<Badge variant={e.supports==='unclear'?'default':e.supports}>{supportLabels[e.supports]}</Badge>:<Badge><LockKeyhole size={13} className="mr-1"/>Hidden from jury</Badge>}</button></DialogTrigger><DialogContent><div className="dialog-icon"><Icon size={25}/></div>{juryVisible(e)?<Badge variant={e.supports==='unclear'?'default':e.supports}>{supportLabels[e.supports]}</Badge>:<Badge><LockKeyhole size={13} className="mr-1"/>Hidden from jury</Badge>}<Strength e={e}/><DialogTitle className="text-2xl font-extrabold mt-3">{e.headline||name}</DialogTitle><DialogDescription className="text-muted text-lg mt-3">{e.finding}</DialogDescription>{e.quote&&<blockquote className="quote-detail">“{e.quote}”</blockquote>}</DialogContent></Dialog>})}</div>
 }
 function BriefPanel({brief:b,expanded=false}:{brief:Brief;expanded?:boolean}) {
   const list=(items:string[])=><ul className="list-disc pl-5 space-y-1">{items.map((s,i)=><li key={i}>{s}</li>)}</ul>
@@ -86,8 +114,25 @@ function VoteGroup({role,tally,open}:{role:Role;tally:Tally;open:boolean}) {
   return <Card className={'vote-group '+role}><div className="group-title"><div className="flex items-center gap-2">{role==='buyer'?<ShoppingBag size={20}/>:<Store size={20}/>}<h3>{role==='buyer'?'Buyers':'Sellers'}</h3></div><strong>{tally.total}</strong></div><div className="avatars">{Array.from({length:Math.min(tally.total,10)},(_,i)=><Avatar key={i} role={role} index={i}/>)}{tally.total>10&&<span>+{tally.total-10}</span>}{!tally.total&&open&&Array.from({length:4},(_,i)=><span key={i} className="empty-avatar" style={{animationDelay:i*.18+'s'}} aria-hidden="true"><Users size={18}/></span>)}</div>{!tally.total&&open?<p className="waiting">Waiting for the first juror</p>:choices.map(c=><div className="bar-row" key={c}><div><span>{labels[c]}</span><b>{tally.counts[c]}</b></div><Progress value={tally.total?tally.counts[c]/tally.total*100:0} indicatorClassName={role==='buyer'?'bg-buyer':'bg-seller'}/></div>)}</Card>
 }
 function Verdict({result:r}:{result:Result}) {
-  const [revealed,setRevealed]=useState(false)
-  return <><div className="verdict"><div><span className="eyebrow"><Gavel size={17}/> JURY VERDICT</span><h2>{r.outcome?amountLabel(r.outcome):decision(r.juryDecision)}</h2>{r.outcome&&<><p className="verdict-decision">{decision(r.juryDecision)}</p><p>The jury's decision is final</p><ul className="outcome-steps">{r.outcome.steps.map(step=><li key={step}><CheckCircle2 size={19}/>{step}</li>)}</ul></>}{r.consensus==='agree'&&<p>Buyers and sellers agree</p>}{r.consensus==='split'&&<p>Split: buyers chose {decision(r.buyerDecision)}, sellers chose {decision(r.sellerDecision)}</p>}</div><CheckCircle2 size={65} className="verdict-icon"/></div><div className="reveal-wrap"><div className={cn('flip-card',revealed&&'revealed')}><div className="flip-front"><LockKeyhole size={30}/><div><h3>AI recommendation is sealed</h3><p>The people have decided. Now compare the AI.</p></div><Button onClick={()=>setRevealed(true)}>Reveal AI recommendation <ArrowRight size={18}/></Button></div>{revealed&&<div className="flip-back"><Sparkles size={28}/><div><span className="eyebrow">AI RECOMMENDATION</span><h3>{labels[r.aiRecommendation.decision]}</h3><ul>{r.aiRecommendation.reasons.map((s,i)=><li key={i}>{s}</li>)}</ul>{r.juryDecision&&<Badge variant={r.agree?'buyer':'seller'}>{r.agree?'Jury and AI agree':'Jury overruled the AI'}</Badge>}</div></div>}</div></div></>
+  const [revealed,setRevealed]=useState(false),[flipping,setFlipping]=useState(false)
+  const progress=useMotionProgress(true,1000)
+  useEffect(()=>{
+    if(!flipping)return
+    const timer=setTimeout(()=>{setRevealed(true);setFlipping(false)},300)
+    return()=>clearTimeout(timer)
+  },[flipping])
+  function reveal(){
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)setRevealed(true)
+    else setFlipping(true)
+  }
+  return <><div className="verdict verdict-reveal"><div className="confetti" aria-hidden="true">{Array.from({length:40},(_,i)=><i key={i} style={{
+    "--x":((i*37+11)%100)+"%",
+    "--drift":((i*29)%160-80)+"px",
+    "--spin":((i%2?1:-1)*(360+i*19))+"deg",
+    "--fall-delay":((i*17)%340)+"ms",
+    "--fall-time":(1150+(i*47)%600)+"ms",
+    "--piece-color":["var(--primary)","var(--buyer)","#ffc452","#fff"][i%4]
+  } as React.CSSProperties}/>)}</div><div><span className="eyebrow"><Gavel size={17}/> JURY VERDICT</span><h2>{r.outcome?(r.outcome.refundAmount===0?amountLabel(r.outcome):r.outcome.currency+" "+(r.outcome.refundAmount*progress).toFixed(2)+" refunded"):decision(r.juryDecision)}</h2>{r.outcome&&<><p className="verdict-decision">{decision(r.juryDecision)}</p><p>The jury's decision is final</p><ul className="outcome-steps">{r.outcome.steps.map(step=><li key={step}><CheckCircle2 size={19}/>{step}</li>)}</ul></>}{r.consensus==='agree'&&<p>Buyers and sellers agree</p>}{r.consensus==='split'&&<p>Split: buyers chose {decision(r.buyerDecision)}, sellers chose {decision(r.sellerDecision)}</p>}</div><CheckCircle2 size={65} className="verdict-icon"/></div><div className="reveal-wrap"><div className={cn('flip-card',flipping&&'flipping',revealed&&'revealed')}><div className="flip-front"><LockKeyhole size={30}/><div><h3>AI recommendation is sealed</h3><p>The people have decided. Now compare the AI.</p></div><Button onClick={reveal} disabled={flipping}>Reveal AI recommendation <ArrowRight size={18}/></Button></div>{revealed&&<div className="flip-back"><Sparkles size={28}/><div><span className="eyebrow">AI RECOMMENDATION</span><h3>{labels[r.aiRecommendation.decision]}</h3><ul>{r.aiRecommendation.reasons.map((s,i)=><li key={i}>{s}</li>)}</ul>{r.juryDecision&&<Badge variant={r.agree?'buyer':'seller'}>{r.agree?'Jury and AI agree':'Jury overruled the AI'}</Badge>}</div></div>}</div></div></>
 }
 function Jury({claim:c,onClose,busy}:{claim:Claim;onClose:(counts?:Counts)=>void;busy:boolean}) {
   const [manual,setManual]=useState<Counts>({refund_buyer:0,side_with_seller:0,partial_refund:0})
@@ -96,14 +141,30 @@ function Jury({claim:c,onClose,busy}:{claim:Claim;onClose:(counts?:Counts)=>void
 }
 function Loading({error}:{error:string}){return <div className="loading"><Logo/><Card className="p-8 mt-6">{error?<><AlertCircle/> <h2>{error}</h2><a href="/" className="text-accent underline">Return home</a></>:<><div className="spinner"/><p>Loading claim…</p></>}</Card></div>}
 function Host({id}:{id:string}) {
-  const {claim:c,setClaim,error,setError}=useClaim(id),[busy,setBusy]=useState(false),[stage,setStage]=useState(1)
+  const {claim:c,setClaim,error,setError}=useClaim(id),[busy,setBusy]=useState(false),[stage,setStage]=useState(1),[validationSeen,setValidationSeen]=useState(false),[evidenceSeen,setEvidenceSeen]=useState(false)
   useEffect(()=>{const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting)setStage(Number((e.target as HTMLElement).dataset.stage))},{rootMargin:'-15% 0px -65% 0px'});document.querySelectorAll('[data-stage]').forEach(el=>observer.observe(el));return()=>observer.disconnect()},[!!c])
+  useEffect(()=>{
+    if(!c)return
+    const section=document.getElementById('stage-2')
+    if(!section)return
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(e=>e.isIntersecting)){setValidationSeen(true);observer.disconnect()}
+    },{rootMargin:'-10% 0px -12% 0px'})
+    observer.observe(section)
+    const grid=section.querySelector('.evidence-grid')
+    const evidenceObserver=new IntersectionObserver(entries=>{
+      if(entries.some(e=>e.isIntersecting)){setEvidenceSeen(true);evidenceObserver.disconnect()}
+    },{rootMargin:'0px 0px -8% 0px'})
+    if(grid)evidenceObserver.observe(grid)
+    return()=>{observer.disconnect();evidenceObserver.disconnect()}
+  },[!!c])
   async function close(counts?:Counts){setBusy(true);try{setClaim(await request<Claim>(base(id)+'/close',counts?{manualCounts:counts}:{}));setError('')}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
+  const validationProgress=useMotionProgress(validationSeen,1200)
   if(!c)return <Loading error={error}/>
   const counts=(s:Support)=>weight(c.evidence,s)
   const buyer=counts('buyer'),seller=counts('seller')
   const routeLabel={jury:'Sent to jury',approve:'Approved automatically',reject:'Rejected automatically'}[c.route]
-  return <><header className="topbar"><div className="topbar-inner"><Logo/><nav className="steps" aria-label="Claim stages">{['Scan','AI validation','Human jury'].map((s,i)=><React.Fragment key={s}>{i>0&&<span className="step-divider">·</span>}<a className={stage===i+1?'active':''} href={'#stage-'+(i+1)}><span>{i+1}</span>{s}</a></React.Fragment>)}</nav><div className="case-meta"><Sample sample={c.sample} live/><span className="case-id">#{c.id.toUpperCase()}</span></div></div><nav className="summary-strip" aria-label="Claim summary"><a href="#stage-1"><ScanLine size={17}/>{c.defects.length} defects found</a><a href="#stage-2"><Scale size={19} style={{transform:"rotate("+Math.max(-15,Math.min(15,(seller-buyer)*5))+"deg)"}}/>Evidence weight: Buyer {buyer} · Seller {seller}</a><a href="#stage-3"><Gavel size={17}/>{routeLabel}</a></nav></header><main className="host">{error&&<p className="error" role="alert">{error}</p>}<section id="stage-1" data-stage="1" className="stage">{stageTitle(1,'Scan',ScanLine)}<Card className="scan-grid"><Photos claim={c}/><div className="scan-info"><div className="flex items-center gap-2"><Badge variant="outline">CLAIM #{c.id.toUpperCase()}</Badge><Sample sample={c.sample}/></div><h2 title={c.item}>{c.item}</h2><span className="eyebrow">BUYER'S COMPLAINT</span><blockquote>“{c.complaint}”</blockquote><div className="defect-heading"><ScanLine size={19}/><b>Detected defects</b><Badge>{c.defects.length}</Badge></div><Defects defects={c.defects}/><p className="hint">Select a severity pin on the photo to inspect the damage.</p></div></Card></section><section id="stage-2" data-stage="2" className="stage">{stageTitle(2,'AI validation',Scale)}<Card className="balance-card"><div className="balance-copy"><Badge variant="outline"><Sparkles size={14} className="mr-1"/> EVIDENCE WEIGHT</Badge><h3>What does the evidence support?</h3><div className="count-summary"><Badge variant="buyer">Buyer {buyer}</Badge><Badge variant="seller">Seller {seller}</Badge><Badge>Unclear {counts('unclear')}</Badge></div></div><Balance buyer={counts('buyer')} seller={counts('seller')} unclear={counts('unclear')}/></Card><div className="section-label"><h3>Evidence checks <span>{c.evidence.length}</span></h3><span>Tap any card for details <ArrowUpRight size={15}/></span></div><EvidenceCards items={c.evidence}/><BriefPanel brief={c.brief}/></section><section id="stage-3" data-stage="3" className="stage">{stageTitle(3,'Human jury',Users)}<Jury claim={c} onClose={close} busy={busy}/></section><footer><Logo/><span>AI checks the evidence. People decide.</span></footer></main></>
+  return <><header className="topbar"><div className="topbar-inner"><Logo/><nav className="steps" aria-label="Claim stages">{['Scan','AI validation','Human jury'].map((s,i)=><React.Fragment key={s}>{i>0&&<span className="step-divider">·</span>}<a className={stage===i+1?'active':''} href={'#stage-'+(i+1)}><span>{i+1}</span>{s}</a></React.Fragment>)}</nav><div className="case-meta"><Sample sample={c.sample} live/><span className="case-id">#{c.id.toUpperCase()}</span></div></div><nav className="summary-strip" aria-label="Claim summary"><a href="#stage-1"><ScanLine size={17}/>{c.defects.length} defects found</a><a href="#stage-2"><Scale size={19} style={{transform:"rotate("+Math.max(-15,Math.min(15,(seller-buyer)*5))+"deg)"}}/>Evidence weight: Buyer {buyer} · Seller {seller}</a><a href="#stage-3"><Gavel size={17}/>{routeLabel}</a></nav></header><main className="host">{error&&<p className="error" role="alert">{error}</p>}<section id="stage-1" data-stage="1" className="stage">{stageTitle(1,'Scan',ScanLine)}<Card className="scan-grid" style={{"--chip-delay":(1600+c.defects.filter(d=>d.photo===0).length*250+350)+"ms"} as React.CSSProperties}><Photos claim={c}/><div className="scan-info"><div className="flex items-center gap-2"><Badge variant="outline">CLAIM #{c.id.toUpperCase()}</Badge><Sample sample={c.sample}/></div><h2 title={c.item}>{c.item}</h2><span className="eyebrow">BUYER'S COMPLAINT</span><blockquote>“{c.complaint}”</blockquote><div className="defect-heading"><ScanLine size={19}/><b>Detected defects</b><Badge>{c.defects.length}</Badge></div><Defects defects={c.defects}/><p className="hint">Select a severity pin on the photo to inspect the damage.</p></div></Card></section><section id="stage-2" data-stage="2" className={cn("stage",evidenceSeen&&"validation-seen")}>{stageTitle(2,'AI validation',Scale)}<Card className="balance-card"><div className="balance-copy"><Badge variant="outline"><Sparkles size={14} className="mr-1"/> EVIDENCE WEIGHT</Badge><h3>What does the evidence support?</h3><div className="count-summary"><Badge variant="buyer">Buyer {Math.round(buyer*validationProgress)}</Badge><Badge variant="seller">Seller {Math.round(seller*validationProgress)}</Badge><Badge>Unclear {Math.round(counts('unclear')*validationProgress)}</Badge></div></div><Balance buyer={counts('buyer')} seller={counts('seller')} unclear={counts('unclear')} active={validationSeen}/></Card><div className="section-label"><h3>Evidence checks <span>{c.evidence.length}</span></h3><span>Tap any card for details <ArrowUpRight size={15}/></span></div><EvidenceCards items={c.evidence}/><BriefPanel brief={c.brief}/></section><section id="stage-3" data-stage="3" className="stage">{stageTitle(3,'Human jury',Users)}<Jury claim={c} onClose={close} busy={busy}/></section><footer><Logo/><span>AI checks the evidence. People decide.</span></footer></main></>
 }
 // Keep the compact decision screen readable; the sheet always preserves the original text.
 function short(text:string,limit:number){

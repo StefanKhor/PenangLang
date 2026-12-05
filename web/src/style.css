@@ -201,3 +201,99 @@
 .phone-outcome{display:grid;gap:8px;color:var(--ink);font-size:19px;font-weight:750}
 .phone-outcome strong{font-size:clamp(30px,8vw,42px);color:var(--primary);line-height:1.1}
 @media(max-width:850px){.summary-strip a{font-size:11px;padding:8px;flex:1}.stage{scroll-margin-top:170px}.summary-strip svg{width:15px}.host .scan-grid .photo-frame img{max-height:340px}}
+
+/* Host scan: a single sweep, followed by the detected damage. */
+.host .scan-grid {
+  background:linear-gradient(90deg,rgba(255,115,45,.055) 1px,transparent 1px),
+    linear-gradient(rgba(255,115,45,.055) 1px,transparent 1px),
+    linear-gradient(145deg,#14110F,#2A1710);
+  background-size:24px 24px,24px 24px,100% 100%;
+  color:#fff5ee;
+  border-color:#75402a;
+  box-shadow:0 12px 36px #22110e35;
+}
+.host .scan-info blockquote{color:#fff5ee}
+.host .scan-info .eyebrow,.host .scan-info .hint,.host .photo-caption{color:#efc9b6}
+.host .scan-grid .photo-caption .rounded-full,.host .scan-info .rounded-full[class*="border"]{border-color:#965635}
+.host .scan-grid .photo-frame{box-shadow:0 0 24px #ff783b35}
+.host .scan-grid .photo-frame::before{
+  content:"";position:absolute;inset:5px;z-index:3;pointer-events:none;
+  background:linear-gradient(var(--primary),var(--primary)) top left/24px 2px,
+    linear-gradient(var(--primary),var(--primary)) top left/2px 24px,
+    linear-gradient(var(--primary),var(--primary)) top right/24px 2px,
+    linear-gradient(var(--primary),var(--primary)) top right/2px 24px,
+    linear-gradient(var(--primary),var(--primary)) bottom left/24px 2px,
+    linear-gradient(var(--primary),var(--primary)) bottom left/2px 24px,
+    linear-gradient(var(--primary),var(--primary)) bottom right/24px 2px,
+    linear-gradient(var(--primary),var(--primary)) bottom right/2px 24px;
+  background-repeat:no-repeat;filter:drop-shadow(0 0 5px var(--primary));
+}
+.host .scan-grid .scan-active::after{
+  content:"";position:absolute;left:0;right:0;top:0;height:3px;z-index:3;pointer-events:none;
+  background:#ffaf65;box-shadow:0 0 12px 3px var(--primary),0 -12px 28px 10px #ff783b80;
+  animation:scan-sweep 1.6s ease-in-out both;
+}
+@keyframes scan-sweep{0%{top:0;opacity:0}8%{opacity:1}93%{opacity:1}100%{top:100%;opacity:0}}
+.host .scan-grid .pin{animation:none}
+.host .scan-grid .scan-active .pin{animation:scan-pin .55s cubic-bezier(.2,.8,.25,1.3) both}
+@keyframes scan-pin{
+  0%{transform:translate(-50%,-50%) scale(0);opacity:0;box-shadow:0 0 0 0 #ff9c60a0}
+  60%{transform:translate(-50%,-50%) scale(1.2);opacity:1;box-shadow:0 0 0 9px #ff9c6050}
+  100%{transform:translate(-50%,-50%) scale(1);opacity:1;box-shadow:0 0 0 16px #ff9c6000}
+}
+.host .scan-grid .pin-popover{color:var(--ink)}
+.host .scan-grid .defects{animation:motion-rise .45s ease-out var(--chip-delay,1.85s) both}
+@keyframes motion-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* Evidence enters only once the validation stage has reached the viewport. */
+.host #stage-2:not(.validation-seen) .evidence-card{opacity:0;transform:translateY(12px)}
+.host #stage-2.validation-seen .evidence-card{
+  animation:motion-rise .48s cubic-bezier(.2,.8,.2,1) var(--evidence-delay,0ms) both;
+}
+.host #stage-2 .evidence-card:focus-visible{opacity:1;transform:none;animation:none}
+
+/* The jury's result is a one-shot celebration, contained inside its banner. */
+.host .verdict-reveal{position:relative;overflow:hidden;animation:verdict-pop .65s cubic-bezier(.22,1.25,.36,1) both}
+@keyframes verdict-pop{0%{opacity:0;transform:scale(.92)}100%{opacity:1;transform:scale(1)}}
+.confetti{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.confetti i{
+  position:absolute;left:var(--x);top:-14px;width:7px;height:11px;border-radius:2px;
+  background:var(--piece-color);opacity:0;
+  animation:confetti-fall var(--fall-time) cubic-bezier(.18,.5,.44,1) var(--fall-delay) both;
+}
+.confetti i:nth-child(3n){width:5px;height:5px;border-radius:50%}
+@keyframes confetti-fall{
+  0%{top:-14px;transform:translateX(0) rotate(0deg);opacity:0}
+  10%{opacity:1}
+  75%{opacity:.85}
+  100%{top:105%;transform:translateX(var(--drift)) rotate(var(--spin));opacity:0}
+}
+
+/* Turn the sealed face edge-on before opening the recommendation face. */
+.host .flip-card{transform-style:preserve-3d}
+.host .flip-card.flipping{animation:unseal-out .3s ease-in both}
+.host .flip-card.revealed{animation:unseal-in .5s cubic-bezier(.2,.8,.25,1) both}
+@keyframes unseal-out{
+  from{transform:rotateY(0);box-shadow:var(--card-shadow)}
+  to{transform:rotateY(90deg);box-shadow:0 0 28px #ff783b95}
+}
+@keyframes unseal-in{
+  from{transform:rotateY(-90deg);box-shadow:0 0 28px #ff783b95}
+  65%{box-shadow:0 0 20px #ff783b65}
+  to{transform:rotateY(0);box-shadow:var(--card-shadow)}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .host .scan-grid .scan-active::after,.host .confetti{display:none}
+  .host .scan-grid .pin,.host .scan-grid .defects,
+  .host #stage-2 .evidence-card,.host .verdict-reveal,
+  .host .flip-card.flipping,.host .flip-card.revealed{
+    animation:none!important;opacity:1;transform:none;transition:none!important;
+  }
+  .host .scan-grid .pin{transform:translate(-50%,-50%)}
+  .host #stage-2:not(.validation-seen) .evidence-card{opacity:1;transform:none}
+}
+.host .scan-grid .rounded-full.border{color:#efc9b6;border-color:#965635}
+@media(prefers-reduced-motion:reduce){
+  .host .balance g{transition:none!important}
+}
