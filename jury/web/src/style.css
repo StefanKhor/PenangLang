@@ -346,3 +346,32 @@
 .import-card .import-error{color:#a52525;overflow-wrap:anywhere}
 @media(max-width:600px){.model-canvas{height:340px}.model-caption{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.import-spinner{animation:none}}
+
+/* Simulated jury identity and selection */
+.identity-card{display:flex;align-items:center;gap:14px;text-align:left;width:100%;max-width:400px;padding:16px;margin-top:24px;background:var(--surface)}
+.identity-card .avatar{width:70px;height:70px}
+.identity-details{display:grid;gap:4px;min-width:0}
+.identity-label,.demo-note{font-size:11px;color:var(--muted);font-weight:650}
+.identity-details>strong{font-size:21px;line-height:1.15;font-weight:850}
+.identity-stats{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;color:var(--muted);font-size:12px;font-weight:650}
+.identity-stats .rating{display:inline-flex;align-items:center;gap:3px;color:#996012;font-weight:850}
+.role-center .role-next{max-width:400px;margin-top:20px}
+.jury-join{display:grid;align-content:start;gap:12px;min-width:0}
+.jury-join .qr-card{padding:14px}
+.jury-join .qr-card h3{font-size:24px;margin:10px 0 4px}
+.jury-join .qr-card img{width:200px;height:200px;max-width:100%;object-fit:contain}
+.jury-join .qr-id{margin-top:8px}
+.selection-card{padding:14px 16px;display:grid;gap:9px}
+.selection-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px}
+.selection-heading h3{font-size:16px;font-weight:850;line-height:1.2}
+.selection-heading .demo-note{border:1px solid var(--border);padding:2px 6px;border-radius:99px;white-space:nowrap}
+.selection-card p{font-size:13px;line-height:1.4;color:var(--muted)}
+.selection-card p b{color:var(--ink)}
+.selection-rules{display:flex;flex-wrap:wrap;gap:5px}
+.selection-rule{display:inline-flex;align-items:center;gap:4px;background:var(--page);border:1px solid var(--border);border-radius:99px;padding:4px 8px;font-size:11px;font-weight:650;line-height:1.2;color:var(--muted)}
+.selection-rule.rating-rule{background:var(--buyer-tint);color:var(--buyer-ink);border-color:var(--buyer);font-weight:850}
+.joined-juror{display:flex;flex-direction:column;align-items:center;gap:2px;width:60px;min-width:0;color:var(--ink);font-size:10px;font-weight:700;cursor:help}
+.juror-avatar{position:relative;display:flex}
+.juror-name{width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;text-align:center}
+.juror-voted{position:absolute;right:-3px;bottom:-2px;border:2px solid var(--surface);border-radius:50%;background:#21845d;color:white;display:grid;place-items:center;width:18px;height:18px}
+.vote-group .avatars{gap:5px;margin:8px 0 9px}

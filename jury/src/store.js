@@ -1,5 +1,13 @@
 import { randomInt } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { CHOICES, ROLES, tally, splitTally } from './rules.js';
+
+const minRating = 4.5;
+const profiles = JSON.parse(readFileSync(new URL('../data/juror-pool.json', import.meta.url), 'utf8'));
+const eligibleProfiles = Object.fromEntries(ROLES.map(role => [role, profiles[role].filter(p => p.rating >= minRating)]));
+// The pool and selection statistics are fictional demo data.
+const selectionRules = ['Rating 4.5★ or higher', 'Account older than 6 months', '20+ completed orders',
+  'Never traded with either party', 'Drawn at random'];
 
 const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
 
@@ -9,7 +17,7 @@ function error(status, message) {
 
 function voteTotals(c) {
   return splitTally([...c.votes].map(([voterId, choice]) => ({
-    role: c.jurors.get(voterId), choice
+    role: c.jurors.get(voterId).role, choice
   })));
 }
 
@@ -51,8 +59,15 @@ export function publicView(c) {
   const { all, buyer, seller } = c.closedTotals ?? voteTotals(c);
   return {
     id, item, complaint, photos: photos.map(({ side, source }, i) => ({ side, source, url: "/api/cases/" + id + "/photos/" + i })), defects, evidence: evidence.map(e => ({ ...e, juryVisible: e.check !== "history" })), brief, route, sample, ...(model ? { model: { url: "/api/cases/" + id + "/model.glb", annotations: model.annotations } } : {}),
+    selection: {
+      simulated: true, minRating, eligiblePool: 1284, drawn: c.jurors.size,
+      excludedForConflict: 3, rules: selectionRules
+    },
     voting: {
       open,
+      jurors: [...c.jurors].map(([voterId, { role, profile }]) => ({
+        role, name: profile.name, rating: profile.rating, voted: c.votes.has(voterId)
+      })),
       ...countsOnly(all),
       byRole: { buyer: countsOnly(buyer), seller: countsOnly(seller) }
     },
@@ -86,7 +101,12 @@ export function createStore() {
   function joinJuror(id, voterId) {
     const c = requireCase(id);
     if (typeof voterId !== 'string' || !voterId.trim()) throw error(400, 'voterId is required');
-    if (!c.jurors.has(voterId)) c.jurors.set(voterId, ROLES[c.jurors.size % ROLES.length]);
+    if (!c.jurors.has(voterId)) {
+      const role = ROLES[c.jurors.size % ROLES.length];
+      const pool = eligibleProfiles[role];
+      const assigned = Math.floor(c.jurors.size / ROLES.length);
+      c.jurors.set(voterId, { role, profile: pool[assigned % pool.length] });
+    }
     return c.jurors.get(voterId);
   }
 

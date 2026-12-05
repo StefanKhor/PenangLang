@@ -1,0 +1,30 @@
+{
+  "buyer": [
+    { "name": "Nayeli Q.", "rating": 4.9, "orders": 174, "memberSince": 2021 },
+    { "name": "Junari W.", "rating": 4.7, "orders": 86, "memberSince": 2023 },
+    { "name": "Zafira M.", "rating": 5.0, "orders": 312, "memberSince": 2020 },
+    { "name": "Ravien K.", "rating": 4.6, "orders": 58, "memberSince": 2024 },
+    { "name": "Meluni T.", "rating": 4.8, "orders": 241, "memberSince": 2022 },
+    { "name": "Darian L.", "rating": 4.5, "orders": 407, "memberSince": 2019 },
+    { "name": "Soreya N.", "rating": 4.9, "orders": 132, "memberSince": 2022 },
+    { "name": "Kivaan P.", "rating": 4.8, "orders": 96, "memberSince": 2023 },
+    { "name": "Amelza H.", "rating": 4.7, "orders": 519, "memberSince": 2019 },
+    { "name": "Tavino G.", "rating": 5.0, "orders": 217, "memberSince": 2020 },
+    { "name": "Liyana V.", "rating": 4.6, "orders": 41, "memberSince": 2024 },
+    { "name": "Nareon C.", "rating": 4.9, "orders": 308, "memberSince": 2021 }
+  ],
+  "seller": [
+    { "name": "Kedai Embun Ria", "rating": 4.9, "orders": 628, "memberSince": 2020 },
+    { "name": "Kedai Awan Jingga", "rating": 4.8, "orders": 472, "memberSince": 2021 },
+    { "name": "Luma Finch Shop", "rating": 5.0, "orders": 812, "memberSince": 2019 },
+    { "name": "Kedai Kelip Senja", "rating": 4.6, "orders": 93, "memberSince": 2024 },
+    { "name": "Moss Pebble Goods", "rating": 4.7, "orders": 382, "memberSince": 2022 },
+    { "name": "Kedai Purnama Kecil", "rating": 4.5, "orders": 187, "memberSince": 2023 },
+    { "name": "Orchid Kite Market", "rating": 4.9, "orders": 734, "memberSince": 2019 },
+    { "name": "Kedai Rona Pagi", "rating": 4.8, "orders": 519, "memberSince": 2021 },
+    { "name": "Clover Ember Shop", "rating": 4.7, "orders": 268, "memberSince": 2022 },
+    { "name": "Kedai Bintang Lembut", "rating": 5.0, "orders": 890, "memberSince": 2020 },
+    { "name": "Velvet Fern Goods", "rating": 4.6, "orders": 115, "memberSince": 2024 },
+    { "name": "Kedai Rimbun Sora", "rating": 4.9, "orders": 461, "memberSince": 2023 }
+  ]
+}

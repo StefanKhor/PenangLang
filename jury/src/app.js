@@ -154,7 +154,7 @@ export function createApp({ inspect, writeBrief, scannerFetch = fetch }) {
   app.get('/api/cases/:id', (req, res) => res.json(publicView(req.case)));
 
   app.post('/api/cases/:id/jurors', (req, res) => {
-    res.json({ role: joinJuror(req.params.id, req.body?.voterId) });
+    res.json(joinJuror(req.params.id, req.body?.voterId));
   });
 
   app.post('/api/cases/:id/votes', (req, res) => {

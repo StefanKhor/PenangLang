@@ -74,6 +74,42 @@ test('roles alternate and a phone keeps its role', async () => {
   assert.equal((await join(id, 'phone-1')).role, 'buyer');
 });
 
+test('juror profiles are eligible, stable, and unique within each role until the pool wraps', async () => {
+  const assigned = { buyer: [], seller: [] };
+  for (let i = 0; i < 26; i++) {
+    const joined = await join(id, 'juror-' + i);
+    assert.deepEqual(Object.keys(joined).sort(), ['profile', 'role']);
+    const { profile, role } = joined;
+    assert.ok(profile.rating >= 4.5 && profile.rating <= 5);
+    assert.ok(profile.orders >= 40 && profile.orders <= 900);
+    assert.ok(profile.memberSince >= 2019 && profile.memberSince <= 2024);
+    assert.deepEqual(await join(id, 'juror-' + i), joined);
+    assigned[role].push(profile);
+  }
+  for (const profiles of Object.values(assigned)) {
+    assert.equal(new Set(profiles.slice(0, 12).map(p => p.name)).size, 12);
+    assert.deepEqual(profiles[12], profiles[0]);
+  }
+});
+
+test('public jury selection and participation reveal no individual vote or voter ID', async () => {
+  const initial = await viewCase(id);
+  assert.deepEqual(initial.selection, {
+    simulated: true, minRating: 4.5, eligiblePool: 1284, drawn: 0, excludedForConflict: 3,
+    rules: ['Rating 4.5★ or higher', 'Account older than 6 months', '20+ completed orders', 'Never traded with either party', 'Drawn at random']
+  });
+  assert.deepEqual(initial.voting.jurors, []);
+  const buyer = await join(id, 'private-phone-1');
+  const seller = await join(id, 'private-phone-2');
+  await vote(id, 'private-phone-1', 'partial_refund');
+  const view = await viewCase(id);
+  assert.equal(view.selection.drawn, 2);
+  assert.deepEqual(view.voting.jurors, [buyer, seller].map(({ role, profile }, i) => ({
+    role, name: profile.name, rating: profile.rating, voted: i === 0
+  })));
+  assert.ok(!JSON.stringify(view).includes('private-phone'));
+});
+
 test('a phone cannot pick its own role', async () => {
   await join(id, 'phone-1');
   await post('/api/cases/' + id + '/votes', { voterId: 'phone-1', role: 'seller', choice: 'refund_buyer' });
