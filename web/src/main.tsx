@@ -56,7 +56,7 @@ function Balance({buyer,seller,unclear,hero=false}:{buyer:number;seller:number;u
     {hero&&<g fill="#176b72"><path d="M78 38 l5 10 11 5-11 5-5 10-5-10-11-5 11-5Z"/><path d="M538 30 l4 8 8 4-8 4-4 8-4-8-8-4 8-4Z"/></g>}
   </svg></div>
 }
-function stageTitle(n:number,title:string,description:string,Icon:typeof ScanLine){return <div className="stage-title"><div className="number">{n}</div><div><h2>{title}</h2><p>{description}</p></div><Icon className="stage-icon" size={27}/></div>}
+function stageTitle(n:number,title:string,Icon:typeof ScanLine){return <div className="stage-title"><div className="number">{n}</div><div><h2>{title}</h2></div><Icon className="stage-icon" size={27}/></div>}
 function Sample({sample}:{sample:boolean}){return sample?<Badge variant="sample"><AlertCircle size={13} className="mr-1"/>Sample data</Badge>:null}
 function Photos({claim,phone=false}:{claim:Claim;phone?:boolean}) {
   const [photo,setPhoto]=useState(0), [pin,setPin]=useState<number|null>(null)
@@ -72,9 +72,9 @@ function EvidenceCards({items,phone=false}:{items:Evidence[];phone?:boolean}) {
   const shown=phone?[...unique,...items.filter(e=>!unique.includes(e))].slice(0,5):items
   return <div className="evidence-grid">{shown.map((e,i)=>{const [Icon,name]=checkMeta[e.check]||[CircleHelp,'Evidence'];return <Dialog key={i}><DialogTrigger asChild><button className={'evidence-card '+e.supports}><div className="evidence-top"><span className="check-icon"><Icon size={21}/></span><span>{name}</span><ArrowUpRight size={17} className="evidence-arrow"/></div><strong>{e.headline||e.finding.split(/\s+/).slice(0,8).join(' ')}</strong><Badge variant={e.supports==='unclear'?'default':e.supports}>{supportLabels[e.supports]}</Badge></button></DialogTrigger><DialogContent><div className="dialog-icon"><Icon size={25}/></div><Badge variant={e.supports==='unclear'?'default':e.supports}>{supportLabels[e.supports]}</Badge><DialogTitle className="text-2xl font-extrabold mt-3">{e.headline||name}</DialogTitle><DialogDescription className="text-slate-600 text-lg mt-3">{e.finding}</DialogDescription>{e.quote&&<blockquote className="quote-detail">“{e.quote}”</blockquote>}</DialogContent></Dialog>})}</div>
 }
-function BriefPanel({brief:b}:{brief:Brief}) {
+function BriefPanel({brief:b,expanded=false}:{brief:Brief;expanded?:boolean}) {
   const list=(items:string[])=><ul className="list-disc pl-5 space-y-1">{items.map((s,i)=><li key={i}>{s}</li>)}</ul>
-  return <Card className="brief-card"><Accordion type="single" collapsible><AccordionItem value="brief"><AccordionTrigger><span className="flex items-center gap-3"><Scale size={21} className="text-accent"/> Neutral case brief</span></AccordionTrigger><AccordionContent><div className="brief-grid"><div><h4>Agreed facts</h4>{list(b.agreedFacts)}</div><div><h4>Uncertainties</h4>{list(b.uncertainties)}</div><div><h4>Buyer’s position</h4><p>{b.buyerPosition}</p></div><div><h4>Seller’s position</h4><p>{b.sellerPosition}</p></div><div className="brief-evidence"><h4>Evidence for each side</h4><div className="brief-grid"><div><Badge variant="buyer">Buyer</Badge>{list(b.evidenceForBuyer)}</div><div><Badge variant="seller">Seller</Badge>{list(b.evidenceForSeller)}</div></div></div></div></AccordionContent></AccordionItem></Accordion></Card>
+  return <Card className="brief-card"><Accordion type="single" collapsible defaultValue={expanded?'brief':undefined}><AccordionItem value="brief"><AccordionTrigger><span className="flex items-center gap-3"><Scale size={21} className="text-accent"/> Neutral case brief</span></AccordionTrigger><AccordionContent><div className="brief-grid"><div><h4>Agreed facts</h4>{list(b.agreedFacts)}</div><div><h4>Uncertainties</h4>{list(b.uncertainties)}</div><div><h4>Buyer’s position</h4><p>{b.buyerPosition}</p></div><div><h4>Seller’s position</h4><p>{b.sellerPosition}</p></div><div className="brief-evidence"><h4>Evidence for each side</h4><div className="brief-grid"><div><Badge variant="buyer">Buyer</Badge>{list(b.evidenceForBuyer)}</div><div><Badge variant="seller">Seller</Badge>{list(b.evidenceForSeller)}</div></div></div></div></AccordionContent></AccordionItem></Accordion></Card>
 }
 function VoteGroup({role,tally}:{role:Role;tally:Tally}) {
   return <Card className={'vote-group '+role}><div className="group-title"><div className="flex items-center gap-2">{role==='buyer'?<ShoppingBag size={20}/>:<Store size={20}/>}<h3>{role==='buyer'?'Buyers':'Sellers'}</h3></div><strong>{tally.total}</strong></div><div className="avatars">{Array.from({length:Math.min(tally.total,10)},(_,i)=><Avatar key={i} role={role} index={i}/>)}{tally.total>10&&<span>+{tally.total-10}</span>}{!tally.total&&<span className="waiting">Waiting for votes…</span>}</div>{choices.map(c=><div className="bar-row" key={c}><div><span>{labels[c]}</span><b>{tally.counts[c]}</b></div><Progress value={tally.total?tally.counts[c]/tally.total*100:0} indicatorClassName={role==='buyer'?'bg-emerald-600':'bg-violet-600'}/></div>)}</Card>
@@ -95,17 +95,101 @@ function Host({id}:{id:string}) {
   async function close(counts?:Counts){setBusy(true);try{setClaim(await request<Claim>(base(id)+'/close',counts?{manualCounts:counts}:{}));setError('')}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
   if(!c)return <Loading error={error}/>
   const counts=(s:Support)=>c.evidence.filter(e=>e.supports===s).length
-  return <><header className="topbar"><div className="topbar-inner"><Logo/><nav className="steps" aria-label="Claim stages">{['Scan','AI validation','Human jury'].map((s,i)=><React.Fragment key={s}>{i>0&&<span className="step-divider">·</span>}<a className={stage===i+1?'active':''} href={'#stage-'+(i+1)}><span>{i+1}</span>{s}</a></React.Fragment>)}</nav><div className="case-meta"><Sample sample={c.sample}/><span className="case-id">#{c.id.toUpperCase()}</span></div></div></header><main className="host"><div className="intro"><span className="eyebrow">CLAIM REVIEW</span><h1>Facts first. Fairness together.</h1><p>From damage scan to a human decision.</p></div>{error&&<p className="error" role="alert">{error}</p>}<section id="stage-1" data-stage="1" className="stage">{stageTitle(1,'Scan','See what was reported and what was found.',ScanLine)}<Card className="scan-grid"><Photos claim={c}/><div className="scan-info"><div className="flex items-center gap-2"><Badge variant="outline">CLAIM #{c.id.toUpperCase()}</Badge><Sample sample={c.sample}/></div><h2>{c.item}</h2><span className="eyebrow">BUYER'S COMPLAINT</span><blockquote>“{c.complaint}”</blockquote><div className="defect-heading"><ScanLine size={19}/><b>Detected defects</b><Badge>{c.defects.length}</Badge></div><Defects defects={c.defects}/><p className="hint">Select a severity pin on the photo to inspect the damage.</p></div></Card></section><section id="stage-2" data-stage="2" className="stage">{stageTitle(2,'AI validation','Evidence on both sides. The recommendation stays sealed.',Scale)}<Card className="balance-card"><div className="balance-copy"><Badge variant="outline"><Sparkles size={14} className="mr-1"/> EVIDENCE WEIGHT</Badge><h3>What does the evidence support?</h3><p>Each finding has an equal weight on the scale. Unclear evidence remains in the middle.</p><div className="count-summary"><Badge variant="buyer">{counts('buyer')} buyer</Badge><Badge variant="seller">{counts('seller')} seller</Badge><Badge>{counts('unclear')} unclear</Badge></div></div><Balance buyer={counts('buyer')} seller={counts('seller')} unclear={counts('unclear')}/></Card><div className="section-label"><h3>Evidence checks <span>{c.evidence.length}</span></h3><span>Tap any card for details <ArrowUpRight size={15}/></span></div><EvidenceCards items={c.evidence}/><BriefPanel brief={c.brief}/></section><section id="stage-3" data-stage="3" className="stage">{stageTitle(3,'Human jury','The room makes the final call.',Users)}<Jury claim={c} onClose={close} busy={busy}/></section><footer><Logo/><span>Evidence, empathy and a fair decision.</span></footer></main></>
+  return <><header className="topbar"><div className="topbar-inner"><Logo/><nav className="steps" aria-label="Claim stages">{['Scan','AI validation','Human jury'].map((s,i)=><React.Fragment key={s}>{i>0&&<span className="step-divider">·</span>}<a className={stage===i+1?'active':''} href={'#stage-'+(i+1)}><span>{i+1}</span>{s}</a></React.Fragment>)}</nav><div className="case-meta"><Sample sample={c.sample}/><span className="case-id">#{c.id.toUpperCase()}</span></div></div></header><main className="host">{error&&<p className="error" role="alert">{error}</p>}<section id="stage-1" data-stage="1" className="stage">{stageTitle(1,'Scan',ScanLine)}<Card className="scan-grid"><Photos claim={c}/><div className="scan-info"><div className="flex items-center gap-2"><Badge variant="outline">CLAIM #{c.id.toUpperCase()}</Badge><Sample sample={c.sample}/></div><h2 title={c.item}>{c.item}</h2><span className="eyebrow">BUYER'S COMPLAINT</span><blockquote>“{c.complaint}”</blockquote><div className="defect-heading"><ScanLine size={19}/><b>Detected defects</b><Badge>{c.defects.length}</Badge></div><Defects defects={c.defects}/><p className="hint">Select a severity pin on the photo to inspect the damage.</p></div></Card></section><section id="stage-2" data-stage="2" className="stage">{stageTitle(2,'AI validation',Scale)}<Card className="balance-card"><div className="balance-copy"><Badge variant="outline"><Sparkles size={14} className="mr-1"/> EVIDENCE WEIGHT</Badge><h3>What does the evidence support?</h3><div className="count-summary"><Badge variant="buyer">{counts('buyer')} buyer</Badge><Badge variant="seller">{counts('seller')} seller</Badge><Badge>{counts('unclear')} unclear</Badge></div></div><Balance buyer={counts('buyer')} seller={counts('seller')} unclear={counts('unclear')}/></Card><div className="section-label"><h3>Evidence checks <span>{c.evidence.length}</span></h3><span>Tap any card for details <ArrowUpRight size={15}/></span></div><EvidenceCards items={c.evidence}/><BriefPanel brief={c.brief}/></section><section id="stage-3" data-stage="3" className="stage">{stageTitle(3,'Human jury',Users)}<Jury claim={c} onClose={close} busy={busy}/></section><footer><Logo/><span>Evidence, empathy and a fair decision.</span></footer></main></>
+}
+// Keep the compact decision screen readable; the sheet always preserves the original text.
+function short(text:string,limit:number){
+  const words=text.trim().split(/\s+/)
+  return words.length>limit?words.slice(0,limit).join(' ')+'…':text
+}
+function ParcelArt(){
+  return <svg viewBox="0 0 260 210" className="parcel-art" aria-hidden="true">
+    <circle cx="130" cy="102" r="89" fill="#dcece7"/>
+    <ellipse cx="130" cy="179" rx="77" ry="12" fill="#bcd5ce"/>
+    <path d="M56 68 130 39 204 68 130 99Z" fill="#e9c594"/>
+    <path d="M56 68 130 99 130 174 56 143Z" fill="#d2a06c"/>
+    <path d="M130 99 204 68 204 143 130 174Z" fill="#b98350"/>
+    <path d="M99 51 173 81 156 88 82 58Z" fill="#fff0cf"/>
+    <path d="M156 88 173 81 173 110 156 117Z" fill="#f6dfb6"/>
+    <path d="m145 137 39-16v17l-39 16z" fill="#fff0cf"/>
+    <path d="m153 140 23-10m-23 16 13-6" stroke="#aa784f" strokeWidth="2" strokeLinecap="round"/>
+    <path d="M37 96v15m-7-7h14M223 44v16m-8-8h16" stroke="#6ba89a" strokeWidth="3" strokeLinecap="round"/>
+  </svg>
+}
+function BallotArt({closed}:{closed:boolean}){
+  return <svg className="ballot-art" viewBox="0 0 280 260" aria-hidden="true">
+    <circle cx="140" cy="124" r="108" fill="#d9eee6"/>
+    <ellipse cx="140" cy="228" rx="99" ry="12" fill="#b9d8ce"/>
+    <path d="M55 129 85 99h110l30 30v83a12 12 0 0 1-12 12H67a12 12 0 0 1-12-12Z" fill="#176b62"/>
+    <path d="M55 129 85 99h110l30 30Z" fill="#77b9a1"/>
+    <rect x="99" y="112" width="82" height="8" rx="4" fill="#134c48"/>
+    {!closed&&<g className="ballot-paper" transform="rotate(-12 140 84)"><rect x="103" y="28" width="74" height="98" rx="9" fill="white" stroke="#b9d8ce" strokeWidth="2"/><circle cx="140" cy="72" r="22" fill="#d9eee6"/><path d="m129 72 8 8 15-17" fill="none" stroke="#208565" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/></g>}
+    <rect x="55" y="129" width="170" height="95" rx="12" fill="#208565"/>
+    <circle cx="140" cy="176" r="24" fill="#e2f4ec"/>
+    {closed?<g fill="none" stroke="#176b62" strokeWidth="4"><rect x="130" y="173" width="20" height="14" rx="3"/><path d="M134 173v-5a6 6 0 0 1 12 0v5"/></g>:<path d="m128 176 8 8 16-18" fill="none" stroke="#176b62" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>}
+    <g stroke="#71ad9a" strokeWidth="3" strokeLinecap="round"><path d="M38 51v18m-9-9h18M232 75v16m-8-8h16M218 20v12m-6-6h12"/></g>
+  </svg>
+}
+type Sheet = {kind:'all'}|{kind:'evidence';index:number}|{kind:'defect';index:number}
+function PhonePhoto({claim:c,role,onDetails}:{claim:Claim;role:Role;onDetails:(s:Sheet)=>void}){
+  const [photo,setPhoto]=useState(0)
+  const p=c.photos[photo]
+  return <div className="decision-photo">
+    {p?<div className="decision-image-wrap"><div className="decision-image"><img src={p.dataUrl} alt={p.side+' view of '+c.item}/>
+      {c.defects.map((d,i)=>d.photo===photo&&<button key={i} className={'pin '+d.severity} style={{left:d.x*100+'%',top:d.y*100+'%'}} aria-label={d.description} onClick={()=>onDetails({kind:'defect',index:i})}>{i+1}</button>)}
+    </div></div>:<ParcelArt/>}
+    <div className="photo-tags"><Badge variant={role}>{role==='buyer'?<ShoppingBag size={13}/>:<Store size={13}/>} <span className="capitalize ml-1">{role}</span></Badge><Sample sample={c.sample}/></div>
+    {c.photos.length>1&&<div className="decision-photo-nav"><button aria-label="Previous photo" onClick={()=>setPhoto((photo+c.photos.length-1)%c.photos.length)}><ChevronLeft size={20}/></button><button aria-label="Next photo" onClick={()=>setPhoto((photo+1)%c.photos.length)}><ChevronRight size={20}/></button></div>}
+    <div className="item-overlay"><h1 title={c.item}>{short(c.item,5)}</h1></div>
+  </div>
+}
+function DecisionSheet({claim:c,sheet,onClose}:{claim:Claim;sheet:Sheet|null;onClose:()=>void}){
+  const entries=sheet?.kind==='evidence'?[c.evidence[sheet.index]]:c.evidence
+  const defect=sheet?.kind==='defect'?c.defects[sheet.index]:null
+  return <Dialog open={sheet!==null} onOpenChange={v=>{if(!v)onClose()}}><DialogContent className="decision-sheet">
+    <div className="sheet-handle"/>
+    <DialogTitle className="text-2xl font-extrabold pr-8">{sheet?.kind==='evidence'?'Evidence details':defect?'Detected damage':'Claim details'}</DialogTitle>
+    <DialogDescription className="text-slate-600 mt-2">{c.item}</DialogDescription>
+    <blockquote className="quote-detail">“{c.complaint}”</blockquote>
+    {defect&&<div className="sheet-finding"><Badge>{defect.severity}</Badge><h3>{defect.type}</h3><p>{defect.description}</p></div>}
+    {entries.map((e,i)=>e&&<div className="sheet-finding" key={i}><Badge variant={e.supports==='unclear'?'default':e.supports}>{supportLabels[e.supports]}</Badge><h3>{e.headline||e.finding}</h3><p>{e.finding}</p>{e.quote&&<blockquote className="quote-detail">“{e.quote}”</blockquote>}</div>)}
+    <BriefPanel brief={c.brief} expanded/>
+  </DialogContent></Dialog>
 }
 function Phone({id}:{id:string}) {
-  const {claim:c,error,setError}=useClaim(id),[role,setRole]=useState<Role|null>(null),[intro,setIntro]=useState(true),[busy,setBusy]=useState(false),[selected,setSelected]=useState<Choice|null>(()=>localStorage.getItem('jury-vote-'+id) as Choice|null),[closed,setClosed]=useState(false)
+  const {claim:c,error,setError}=useClaim(id),[role,setRole]=useState<Role|null>(null),[intro,setIntro]=useState(true),[busy,setBusy]=useState(false),[selected,setSelected]=useState<Choice|null>(()=>{const value=localStorage.getItem('jury-vote-'+id) as Choice|null;return value&&choices.includes(value)?value:null}),[closed,setClosed]=useState(false)
+  const [editing,setEditing]=useState(false),[sheet,setSheet]=useState<Sheet|null>(null),[voteError,setVoteError]=useState('')
   const [voterId]=useState(()=>{let v=localStorage.getItem('jury-voter-id');if(!v){v=Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');localStorage.setItem('jury-voter-id',v)}return v})
   useEffect(()=>{request<{role:Role}>(base(id)+'/jurors',{voterId}).then(d=>setRole(d.role)).catch(e=>setError(e.message))},[id,voterId])
   const open=!!c&&c.route==='jury'&&c.voting.open&&!closed
-  async function vote(ch:Choice){setBusy(true);try{await request(base(id)+'/votes',{voterId,choice:ch});setSelected(ch);localStorage.setItem('jury-vote-'+id,ch);setError('')}catch(e){if((e as {status?:number}).status===409)setClosed(true);else setError((e as Error).message)}finally{setBusy(false)}}
+  async function vote(ch:Choice){setBusy(true);setVoteError('');try{await request(base(id)+'/votes',{voterId,choice:ch});setSelected(ch);setEditing(false);localStorage.setItem('jury-vote-'+id,ch);setError('')}catch(e){if((e as {status?:number}).status===409)setClosed(true);else setVoteError((e as Error).message)}finally{setBusy(false)}}
   if(!c||!role)return <Loading error={error}/>
-  if(intro&&open)return <main className={'role-screen '+role}><div className="role-top"><Logo/><Sample sample={c.sample}/></div><div className="role-center"><Badge variant={role}>YOUR JURY ROLE</Badge><Avatar role={role} large/><h1>You are on the jury as a {role}</h1><p>Review the same evidence as everyone else. Consider both sides and make a fair decision.</p><Button size="lg" className="w-full" onClick={()=>setIntro(false)}>Review the claim <ArrowRight size={22}/></Button></div><div className="role-bottom"><LockKeyhole size={16}/> Your vote can change until voting closes.</div></main>
-  return <main className="phone"><div className="phone-top"><Logo/><Sample sample={c.sample}/></div><div className={'role-strip '+role}><Avatar role={role}/><strong>You are on the jury as a {role}</strong></div><h1>{c.item}</h1><blockquote>“{c.complaint}”</blockquote><Photos claim={c} phone/><Defects defects={c.defects}/><h2 className="phone-heading">Evidence checks</h2><EvidenceCards items={c.evidence} phone/><BriefPanel brief={c.brief}/>{error&&<p className="error" role="alert">{error}</p>}<div className="vote-dock"><div className="dock-inner">{!open?<div className="vote-confirm"><LockKeyhole size={22}/><strong>Voting has closed.</strong></div>:<><div className="dock-title">{selected?<div className="vote-confirm"><CheckCircle2 size={23}/><div><b>Vote recorded: {labels[selected]}.</b><p>You can change it until voting closes.</p></div></div>:<><b>Your vote</b><span>Choose one</span></>}</div>{choices.map((ch,i)=><Button key={ch} size="lg" variant={selected===ch?'default':'outline'} className={'vote-choice choice-'+i} aria-pressed={selected===ch} disabled={busy} onClick={()=>vote(ch)}>{selected===ch?<Check size={19}/>:i===0?<ShoppingBag size={19}/>:i===1?<Store size={19}/>:<Scale size={19}/>} {labels[ch]}</Button>)}</>}</div></div></main>
+  if(!open||(selected&&!editing))return <main className="confirmation-screen"><div className="role-top"><Logo/><Sample sample={c.sample}/></div><div className="confirmation-center"><BallotArt closed={!open}/><h1 role="status">{open&&selected?'Vote recorded: '+labels[selected]:'Voting has closed.'}</h1>{open&&<Button variant="outline" size="lg" onClick={()=>{setIntro(false);setEditing(true)}}><RotateCcw size={19}/> Change my vote</Button>}</div></main>
+  if(intro)return <main className={'role-screen '+role}><div className="role-top"><Logo/><Sample sample={c.sample}/></div><div className="role-center"><Avatar role={role} large/><h1>You are on the jury as a {role}</h1><Button size="lg" className="w-full role-next" onClick={()=>setIntro(false)}>See the claim <ArrowRight size={22}/></Button></div></main>
+  const unclear=c.evidence.filter(e=>e.supports==='unclear').length
+  // Reserve a few words for the role, complaint, group labels and details controls.
+  const sideCounts=['buyer','seller'].map(side=>c.evidence.filter(e=>e.supports===side).length)
+  const visibleCount=sideCounts.reduce((sum,n)=>sum+Math.min(n,3),0)
+  const extraWords=sideCounts.filter(n=>n>3).length*2
+  const complaintLimit=visibleCount>=5?5:8
+  const reserved=10+(c.sample?2:0)+extraWords+
+    short(c.item,5).trim().split(/\s+/).length+
+    short(c.complaint,complaintLimit).trim().split(/\s+/).length
+  const headlineLimit=Math.max(3,Math.min(4,Math.floor((41-reserved)/Math.max(1,visibleCount))))
+  return <main className="decision-screen">
+    <PhonePhoto claim={c} role={role} onDetails={setSheet}/>
+    <blockquote className="decision-complaint" title={c.complaint}>“{short(c.complaint,complaintLimit)}”</blockquote>
+    <div className="decision-columns">{(['buyer','seller'] as const).map(side=>{
+      const items=c.evidence.map((e,index)=>({...e,index})).filter(e=>e.supports===side)
+      return <section className={'decision-side '+side} key={side}><h2>{side==='buyer'?<ShoppingBag size={17}/>:<Store size={17}/>}For the {side}</h2>
+      <div className="decision-chips">{items.slice(0,3).map(e=>{const [Icon]=checkMeta[e.check]||[CircleHelp];return <button key={e.index} className="decision-chip" onClick={()=>setSheet({kind:'evidence',index:e.index})}><Icon size={17}/><span>{short(e.headline||e.finding,headlineLimit)}</span></button>})}</div>
+      {items.length>3&&<button className="more-link" onClick={()=>setSheet({kind:'all'})}>+{items.length-3} more</button>}</section>
+    })}</div>
+    <div className="decision-meta"><span>{unclear} unclear</span><button onClick={()=>setSheet({kind:'all'})}>Details <ArrowUpRight size={14}/></button></div>
+    {(voteError||error)&&<p className="decision-error" role="alert">{voteError||error}</p>}
+    <div className="decision-actions">{choices.map((ch,i)=>{const Icon=[ShoppingBag,Store,Scale][i];return <button key={ch} className={'decision-vote vote-'+i} disabled={busy} onClick={()=>vote(ch)}><Icon size={23}/><span>{labels[ch]}</span><ChevronRight size={19}/></button>})}</div>
+    <DecisionSheet claim={c} sheet={sheet} onClose={()=>setSheet(null)}/>
+  </main>
 }
 function Home(){const [busy,setBusy]=useState(false),[error,setError]=useState('');return <div className="home"><header className="home-nav"><Logo/><Badge variant="outline">EVIDENCE-LED DECISIONS</Badge></header><main className="home-main"><div className="home-content"><Badge variant="outline"><Sparkles size={15} className="mr-1"/> A BETTER WAY TO RESOLVE CLAIMS</Badge><h1>Fair Refund<span>.</span></h1><p>AI checks the evidence. People decide.</p><Button size="lg" disabled={busy} onClick={async()=>{setBusy(true);try{const c=await request<{caseUrl:string}>('/api/cases/sample',{});navigate(c.caseUrl)}catch(e){setError((e as Error).message);setBusy(false)}}}>{busy?'Loading…':'Load sample claim'} <ArrowRight size={21}/></Button>{error&&<p role="alert" className="error">{error}</p>}<div className="home-steps"><span><ScanLine size={20}/> Scan</span><span><Scale size={20}/> AI validation</span><span><Users size={20}/> Human jury</span></div></div><div className="home-art"><div className="art-label"><span className="live-label"><span/> FAIR BY DESIGN</span></div><Balance buyer={0} seller={0} unclear={0} hero/><div className="art-caption"><Avatar role="buyer"/><div><b>Two sides. One fair decision.</b><p>Clarity before judgment.</p></div><Avatar role="seller"/></div></div></main><footer className="home-footer">Fair Refund <span>Built for fairer claims.</span></footer></div>}
 function App(){const [path,setPath]=useState(location.pathname);useEffect(()=>{const update=()=>setPath(location.pathname);window.addEventListener('popstate',update);return()=>window.removeEventListener('popstate',update)},[]);const [,route,id]=path.split('/');return route==='case'&&id?<Host key={id} id={decodeURIComponent(id)}/>:route==='vote'&&id?<Phone key={id} id={decodeURIComponent(id)}/>:<Home/>}
