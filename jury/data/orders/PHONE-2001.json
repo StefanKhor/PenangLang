@@ -1,0 +1,17 @@
+{
+  "order": {
+    "item": "Smartphone, used, Grade A",
+    "price": 1299.00,
+    "currency": "RM",
+    "deliveredOn": "2026-12-03",
+    "returnWindowDays": 7
+  },
+  "complaint": "The buyer reports damage to the front screen.",
+  "chat": [
+    {"from":"seller","on":"2026-11-30","text":"Tested before shipping, screen is perfect, no lines or cracks"},
+    {"from":"buyer","on":"2026-12-03","text":"Just unboxed it and there are lines across the screen"},
+    {"from":"seller","on":"2026-12-03","text":"It left us in perfect condition, this must have happened on your side"},
+    {"from":"buyer","on":"2026-12-03","text":"I have photos from the moment I opened the box"}
+  ],
+  "history": {"buyerDamageClaimsLast30Days":0,"listingComplaintsLast30Days":3}
+}

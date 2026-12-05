@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vote · Human jury</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="phone">
+    <p id="sample" class="banner" hidden>Sample data</p>
+    <p id="role" class="role-banner" role="status">Joining jury…</p>
+    <header><p class="eyebrow">Claim review</p><h1 id="item"></h1><p id="complaint"></p></header>
+    <p id="error" role="alert"></p>
+    <div id="content" hidden>
+      <section class="panel"><h2>Case brief</h2><div id="brief" class="brief"></div></section>
+      <section class="panel"><h2>Photos</h2><div id="photos" class="photos"></div></section>
+      <section class="panel"><h2>Your vote</h2><div id="choices" class="choices"></div><p id="status" role="status"></p></section>
+    </div>
+  </main>
+  <script>
+    const id = location.pathname.split('/').filter(Boolean).pop();
+    const api = '/api/cases/' + encodeURIComponent(id);
+    const labels = { refund_buyer: 'Refund buyer', side_with_seller: 'Side with seller', partial_refund: 'Partial refund' };
+    const $ = id => document.getElementById(id);
+    function el(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text != null) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+    function list(items) {
+      const ul = el('ul');
+      for (const item of items) ul.append(el('li', item));
+      return ul;
+    }
+    function section(title, content) {
+      const block = el('div', null, 'brief-section');
+      block.append(el('h3', title), Array.isArray(content) ? list(content) : el('p', content));
+      return block;
+    }
+    function renderBrief(b) {
+      const both = section('Evidence for each side', []);
+      both.lastElementChild.remove();
+      both.append(el('h4', 'Buyer'), list(b.evidenceForBuyer), el('h4', 'Seller'), list(b.evidenceForSeller));
+      $('brief').replaceChildren(section('Agreed facts', b.agreedFacts), section("Buyer's position", b.buyerPosition),
+        section("Seller's position", b.sellerPosition), both, section('Uncertainties', b.uncertainties));
+    }
+    function renderPhotos(c) {
+      if (!c.photos.length) $('photos').append(el('p', 'No photos available', 'empty'));
+      c.photos.forEach((photo, index) => {
+        const figure = el('figure'), box = el('div', null, 'image-box'), img = el('img');
+        img.src = photo.url;
+        img.alt = photo.side + ' view';
+        box.append(img);
+        for (const defect of c.defects.filter(d => d.photo === index)) {
+          const dot = el('span', null, 'dot ' + defect.severity);
+          dot.style.left = defect.x * 100 + '%';
+          dot.style.top = defect.y * 100 + '%';
+          dot.title = defect.description;
+          dot.setAttribute('aria-label', defect.description);
+          box.append(dot);
+        }
+        const caption = el('figcaption', photo.side + ' ');
+        caption.append(el('span', photo.source === 'captured' ? 'Captured in app' : 'Uploaded', 'tag'));
+        figure.append(box, caption);
+        $('photos').append(figure);
+      });
+    }
+    async function request(path = '', body) {
+      const response = await fetch(api + path, body === undefined ? { cache: 'no-store' } :
+        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await response.json();
+      if (!response.ok) throw Object.assign(new Error(data.error || 'Request failed'), { status: response.status });
+      return data;
+    }
+    let voterId, selected, open = false, busy = false;
+    const voteKey = 'jury-vote-' + id;
+    function update() {
+      $('choices').querySelectorAll('button').forEach(button => {
+        button.disabled = !open || busy;
+        button.setAttribute('aria-pressed', String(button.dataset.choice === selected));
+      });
+      $('status').textContent = !open ? 'Voting has closed.' : selected ?
+        'Vote recorded: ' + labels[selected] + '. You can change it until voting closes.' : '';
+    }
+    async function vote(choice) {
+      if (!open || busy) return;
+      busy = true; update();
+      try {
+        const data = await request('/votes', { voterId, choice });
+        selected = choice;
+        localStorage.setItem(voteKey, choice);
+        open = open && data.voting.open;
+        $('error').textContent = '';
+      } catch (error) {
+        if (error.status === 409) open = false;
+        else $('error').textContent = error.message;
+      } finally { busy = false; update(); }
+    }
+    async function poll() {
+      try {
+        const c = await request();
+        open = open && c.route === 'jury' && c.voting.open;
+        update();
+      } catch (error) { $('error').textContent = error.message; }
+      if (open) setTimeout(poll, 1000);
+    }
+    async function init() {
+      try {
+        voterId = localStorage.getItem('jury-voter-id');
+        if (!voterId) {
+          voterId = Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, '0')).join('');
+          localStorage.setItem('jury-voter-id', voterId);
+        }
+        const { role } = await request('/jurors', { voterId });
+        $('role').textContent = role === 'buyer' ? 'You are on the jury as a buyer' : 'You are on the jury as a seller';
+        const c = await request();
+        $('sample').hidden = !c.sample;
+        $('item').textContent = c.item;
+        $('complaint').textContent = c.complaint;
+        renderBrief(c.brief);
+        renderPhotos(c);
+        selected = localStorage.getItem(voteKey);
+        for (const [choice, label] of Object.entries(labels)) {
+          const button = el('button', label);
+          button.dataset.choice = choice;
+          button.onclick = () => vote(choice);
+          $('choices').append(button);
+        }
+        open = c.route === 'jury' && c.voting.open;
+        $('content').hidden = false;
+        update();
+        if (open) setTimeout(poll, 1000);
+      } catch (error) { $('error').textContent = error.message; }
+    }
+    init();
+  </script>
+</body>
+</html>

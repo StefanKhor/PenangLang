@@ -1,0 +1,20 @@
+{
+  "order": {
+    "item": "Wireless earbuds with charging case",
+    "deliveredOn": "2026-11-25",
+    "returnWindowDays": 7,
+    "price": 189.00,
+    "currency": "RM"
+  },
+  "chat": [
+    { "from": "buyer", "on": "2026-11-27", "text": "Received, works fine, thanks" },
+    { "from": "buyer", "on": "2026-12-01", "text": "The case lid arrived broken, I want a refund" },
+    { "from": "seller", "on": "2026-12-01", "text": "Sorry, we packed that batch in a hurry, but you said it was fine" },
+    { "from": "buyer", "on": "2026-12-01", "text": "I only opened it properly today" }
+  ],
+  "history": {
+    "buyerDamageClaimsLast30Days": 5,
+    "listingComplaintsLast30Days": 1
+  },
+  "complaint": "The case lid arrived broken"
+}

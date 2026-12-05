@@ -1,0 +1,10 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {validateScene,buildGLB}=require('../server/solid-mesh.cjs');
+const {selectedFiles}=require('../server/codex-engine.cjs');
+const part=(shape='roundedBox')=>({name:'phone',shape,size:[1,2,.15],position:[0,0,0],rotation:[0,0,0],color:'#24323f',roundness:.3});
+const scene=()=>({label:'Phone',description:'Approximation',limitations:['Not a scan'],parts:[part()]});
+test('invalid Codex dimensions cannot reach mesh construction',()=>{assert.throws(()=>validateScene({parts:[]}),/between/);const s=scene();s.parts[0].size[0]=-1;assert.throws(()=>validateScene(s),/safe range/);s.parts=[part('arbitrary-code')];assert.throws(()=>validateScene(s),/Unsupported/)});
+test('generated GLB loads as solid triangle meshes with materials in Three.js',async()=>{const s=scene();s.parts=['roundedBox','cylinder','sphere','box','roundedSlab','ring'].map(part);const bytes=await buildGLB(s);assert.equal(bytes.toString('ascii',0,4),'glTF');assert.equal(bytes.readUInt32LE(8),bytes.length);const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');const gltf=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');let count=0;gltf.scene.traverse(o=>{if(o.isMesh){count++;assert.ok(o.geometry.attributes.position.count>=24);assert.ok(o.material);assert.equal(o.isPoints,undefined)}});assert.equal(count,6)});
+test('view sampling retains first and last angles with bounded input',()=>{const files=Array.from({length:48},(_,i)=>i);assert.equal(selectedFiles(files).length,6);assert.equal(selectedFiles(files)[0],0);assert.equal(selectedFiles(files).at(-1),47)});
+
+test('glass and metal properties survive GLB serialization',async()=>{const s=scene();Object.assign(s.parts[0],{roughness:.18,metalness:.7,clearcoat:1});const b=await buildGLB(s);const json=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));assert.equal(json.materials[0].pbrMetallicRoughness.roughnessFactor,.18);assert.equal(json.materials[0].extensions.KHR_materials_clearcoat.clearcoatFactor,1)});
