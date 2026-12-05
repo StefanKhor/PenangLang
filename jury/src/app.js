@@ -192,7 +192,15 @@ export function createApp({ inspect, writeBrief, scannerFetch = fetch }) {
   });
 
   app.get('/api/cases/:id/qr', async (req, res) => {
-    const publicUrl = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3000').replace(/\/+$/, '');
+    // A quick tunnel gets a new address whenever it restarts. When one is running on this
+    // machine, ask it for its current address so the QR code never points at a dead link.
+    let tunnelUrl = '';
+    try {
+      const r = await fetch('http://127.0.0.1:20241/quicktunnel', { signal: AbortSignal.timeout(400) });
+      const { hostname } = await r.json();
+      if (hostname) tunnelUrl = 'https://' + hostname;
+    } catch { /* no local tunnel running */ }
+    const publicUrl = (tunnelUrl || process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3000').replace(/\/+$/, '');
     const svg = await QRCode.toString(publicUrl + '/vote/' + req.params.id, { type: 'svg' });
     res.type('svg').send(svg);
   });
