@@ -297,3 +297,48 @@
 @media(prefers-reduced-motion:reduce){
   .host .balance g{transition:none!important}
 }
+
+/* Scanner handoff and embedded evidence viewer */
+.home-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.scan-visual{min-width:0}
+.scan-toggle{display:flex;width:max-content;max-width:100%;padding:4px;background:#140f0d;border:1px solid #75402a;border-radius:12px;margin:0 auto 12px;gap:4px}
+.scan-toggle button{color:#efc9b6;border-radius:8px;padding:8px 18px;font-size:14px;font-weight:700}
+.scan-toggle button[aria-pressed=true]{background:#a34e2c;color:white}
+.model-canvas{position:relative;height:390px;overflow:hidden;isolation:isolate;border-radius:12px;background:radial-gradient(ellipse at 50% 45%,#47352e,#171310 70%);border:1px solid #79452e}
+.model-canvas canvas{display:block;touch-action:none;width:100%;height:100%}
+.model-tag{position:absolute;top:12px;left:14px;color:#efc9b6;font-size:10px;letter-spacing:.13em;font-weight:800;pointer-events:none}
+.model-caption{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#efc9b6;margin-top:10px}
+.model-marker{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border:2px solid #e5e7eb;background:#626b76;color:white;border-radius:50%;box-shadow:0 0 12px 4px #d5d9e88c;font-weight:900;font-size:12px;z-index:2}
+.model-marker[hidden]{display:none}
+.model-status{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:25px;color:#fff5ee}
+.model-observation{position:absolute;bottom:12px;left:12px;right:12px;background:#211813ed;border:1px solid #8b5a3d;border-radius:12px;padding:12px;color:#fff5ee;font-size:13px;z-index:4}
+.model-observation button{float:right;font-size:20px;line-height:1}
+.model-observation p{margin-top:6px;color:#efc9b6}
+.scan-thumbnails{display:flex;gap:8px;margin-top:10px;justify-content:center}
+.scan-thumbnails button{flex:1;max-width:100px;padding:4px;border:1px solid #75402a;border-radius:8px;color:#efc9b6;text-transform:capitalize;font-size:11px}
+.scan-thumbnails button[aria-pressed=true]{border:2px solid #ff9b66;background:#744027}
+.scan-thumbnails img{width:100%;height:52px;object-fit:cover;border-radius:4px}
+.pin.unknown{background:#68717d;color:white;border-color:#e5e7eb;box-shadow:0 0 0 4px #9ca3af50}
+.defect-chip.unknown{background:#e5e7eb;color:#374151}
+.defect-chip.unknown .severity-dot{background:#6b7280}
+.import-screen{min-height:100svh;background:radial-gradient(ellipse at 70% 0%,#ffede0,transparent 55%),var(--page);display:flex;flex-direction:column}
+.import-header{display:flex;justify-content:space-between;align-items:center;padding:24px clamp(18px,5vw,70px)}
+.import-card{margin:auto;width:min(560px,92vw);padding:36px 28px 48px;text-align:center}
+.import-orbit{width:100px;height:100px;display:grid;place-items:center;margin:0 auto 24px;border-radius:30px;background:#fff0e5;color:var(--primary);border:1px solid #f9c4a3;box-shadow:0 0 0 12px #ffd7b540}
+.import-kicker{font-size:12px;letter-spacing:.18em;font-weight:800;color:var(--primary)}
+.import-card h1{font-size:clamp(32px,5vw,46px);font-weight:850;line-height:1.08;margin:12px 0}
+.import-card>p{color:var(--muted)}
+.import-steps{display:grid;gap:10px;text-align:left;margin:30px 0}
+.import-step{display:flex;gap:14px;align-items:center;border:1px solid var(--border);border-radius:15px;padding:14px;background:var(--surface);color:var(--muted)}
+.import-step>span{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:var(--tint)}
+.import-step>b{flex:1}
+.import-step.current{border-color:var(--primary);color:var(--ink);box-shadow:0 5px 24px #ff814d22}
+.import-step.current>span{background:var(--primary);color:white}
+.import-step.complete{color:var(--ink)}
+.import-step.complete>svg{color:#21845d}
+.import-spinner{width:20px;height:20px;border-radius:50%;border:2px solid #ffd3b7;border-top-color:var(--primary);animation:import-spin 1s linear infinite}
+@keyframes import-spin{to{transform:rotate(360deg)}}
+.import-card .home-actions{justify-content:center;margin-top:18px}
+.import-card .import-error{color:#a52525;overflow-wrap:anywhere}
+@media(max-width:600px){.model-canvas{height:340px}.model-caption{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.import-spinner{animation:none}}

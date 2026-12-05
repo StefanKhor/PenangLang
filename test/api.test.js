@@ -12,7 +12,8 @@ const fakes = {
 before(async () => {
   server = createApp({
     inspect: input => fakes.inspect(input),
-    writeBrief: input => fakes.writeBrief(input)
+    writeBrief: input => fakes.writeBrief(input),
+    scannerFetch: (...args) => fakes.scannerFetch(...args)
   }).listen(0);
   await once(server, 'listening');
   base = 'http://127.0.0.1:' + server.address().port;
@@ -161,7 +162,7 @@ test('POST /api/cases returns defects and a route, and does not leak the recomme
     const view = await viewCase(body.caseId);
     assert.ok(!JSON.stringify(view).includes('recommendation'));
     assert.equal(view.result, null);
-    assert.deepEqual(view.photos, capture.photos);
+    assert.deepEqual(view.photos, [{ side: "front", source: "captured", url: "/api/cases/" + body.caseId + "/photos/0" }]);
     assert.equal((await close(body.caseId)).result.aiRecommendation.decision, 'refund_buyer');
   } finally {
     fakes.inspect = original;
@@ -173,7 +174,7 @@ test('when inspection fails the case is created from sample output and labelled'
   const view = await viewCase(body.caseId);
   assert.equal(view.sample, true);
   assert.equal(view.complaint, 'my complaint');
-  assert.deepEqual(view.photos, capture.photos);
+  assert.deepEqual(view.photos, [{ side: "front", source: "captured", url: "/api/cases/" + body.caseId + "/photos/0" }]);
   assert.equal(view.route, 'jury');
   assert.equal(view.result, null);
 });
@@ -253,4 +254,77 @@ test('a live case uses its own order price and currency', async () => {
   await vote(caseId, 'phone', 'partial_refund');
   assert.equal((await close(caseId)).result.outcome.refundAmount, 50);
   assert.equal((await viewCase(caseId)).result.outcome.currency, 'USD');
+});
+
+test('order lookup, unknown order, and inline record precedence', async () => {
+  const original = fakes.inspect;
+  let record;
+  fakes.inspect = async input => { record = input.record; return liveInspection; };
+  try {
+    const { caseId } = await post('/api/cases', { ...capture, orderId: 'PHONE-2001' }, 201);
+    assert.equal(record.order.item, 'Smartphone, used, Grade A');
+    assert.equal(record.history.listingComplaintsLast30Days, 3);
+    await vote(caseId, 'phone', 'refund_buyer');
+    assert.equal((await close(caseId)).result.outcome.refundAmount, 1299);
+    await post('/api/cases', { ...capture, orderId: 'missing' }, 400);
+    await post('/api/cases', { ...capture, orderId: '../sample-record' }, 400);
+    const inline = { order: { price: 42 }, chat: [] };
+    await post('/api/cases', { ...capture, orderId: 'missing', record: inline }, 201);
+    assert.deepEqual(record, inline);
+  } finally { fakes.inspect = original; }
+});
+
+const bigPhotos = ['front', 'back', 'left', 'right'].map(side => ({
+  side, source: 'uploaded', dataUrl: 'data:image/jpeg;base64,' + Buffer.alloc(400 * 1024, 123).toString('base64')
+}));
+const unknownDefect = { ...liveInspection.defects[0], type: 'unknown', severity: 'unknown' };
+test('polling four large photos returns small JSON and separately cached bytes', async () => {
+  const { caseId } = await post('/api/cases', { ...capture, photos: bigPhotos }, 201);
+  const response = await fetch(base + '/api/cases/' + caseId);
+  const body = await response.text();
+  assert.ok(Buffer.byteLength(body) < 100 * 1024);
+  assert.ok(!body.includes('data:image'));
+  const view = JSON.parse(body);
+  assert.equal(view.photos.length, 4);
+  const photo = await fetch(base + view.photos[0].url);
+  assert.equal(photo.status, 200);
+  assert.match(photo.headers.get('content-type'), /^image\/jpeg/);
+  assert.match(photo.headers.get('cache-control'), /max-age=31536000/);
+  assert.equal((await photo.arrayBuffer()).byteLength, 400 * 1024);
+  await get('/api/cases/' + caseId + '/photos/4', 404);
+});
+
+test('scanner import preserves evidence and serves model bytes even on AI fallback', async () => {
+  const viewerUrl = 'Products_models/' + 'a'.repeat(32) + '.glb';
+  const annotations = [{ id: 1, label: 'Screen', observation: 'Line', position: [1, 2, 3], certainty: 'visible' }];
+  const glb = Buffer.from('glTF-test');
+  let urls = [];
+  fakes.scannerFetch = async url => {
+    urls.push(String(url));
+    if (url.endsWith('/handoff.json')) return Response.json({ complaint: 'screen damage', photos: bigPhotos, defects: [unknownDefect], viewerUrl });
+    if (url.endsWith('/demo.json')) return Response.json({ job: { annotations } });
+    if (url.endsWith(viewerUrl)) return new Response(glb);
+    throw new Error('Unexpected URL');
+  };
+  const { caseId } = await post('/api/cases/import-scan', undefined, 201);
+  assert.equal(urls.length, 3);
+  const view = await viewCase(caseId);
+  assert.equal(view.sample, true);
+  assert.equal(view.complaint, 'screen damage');
+  assert.deepEqual(view.defects, [unknownDefect]);
+  assert.equal(view.item, 'Smartphone, used, Grade A');
+  assert.deepEqual(view.model, { url: '/api/cases/' + caseId + '/model.glb', annotations: [{ label: 'Screen', observation: 'Line', position: [1, 2, 3] }] });
+  const model = await fetch(base + view.model.url);
+  assert.equal(model.status, 200);
+  assert.equal(model.headers.get('content-type'), 'model/gltf-binary');
+  assert.deepEqual(Buffer.from(await model.arrayBuffer()), glb);
+  assert.ok(Buffer.byteLength(JSON.stringify(view)) < 100 * 1024);
+  await vote(caseId, 'phone', 'refund_buyer');
+  assert.equal((await close(caseId)).result.outcome.refundAmount, 1299);
+});
+
+test('unreachable scanner returns a readable 502', async () => {
+  fakes.scannerFetch = async () => { throw new Error('connection refused'); };
+  const result = await post('/api/cases/import-scan', {}, 502);
+  assert.match(result.error, /scanner/i);
 });

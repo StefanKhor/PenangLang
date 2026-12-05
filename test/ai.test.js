@@ -113,3 +113,9 @@ test('brief excludes history evidence even when called directly', async () => {
   });
   assert.ok(!JSON.stringify(seen).includes('Five claims'));
 });
+
+test('scanner defects may have unknown type and severity', async () => {
+  const unknown = { ...scannerDefect, type: 'unknown', severity: 'unknown' };
+  const result = await makeInspect(async () => goodReply)({ photos: [p0], complaint: 'x', record, defects: [unknown] });
+  assert.deepEqual(result.defects, [unknown]);
+});

@@ -10,7 +10,7 @@ const unit = { type: 'number', minimum: 0, maximum: 1 };
 
 export const defectSchema = object({
   type: string,
-  severity: enumString(['minor', 'moderate', 'severe']),
+  severity: enumString(['minor', 'moderate', 'severe', 'unknown']),
   photo: { type: 'integer', minimum: 0 },
   x: unit, y: unit, confidence: unit, description: string
 });

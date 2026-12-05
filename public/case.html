@@ -71,17 +71,10 @@
     }
     function renderPhotos(c) {
       const target = $('photos');
-      if (c.viewerUrl) {
-        const frame = el('iframe');
-        frame.title = 'Case viewer';
-        frame.src = c.viewerUrl;
-        target.append(frame);
-        return;
-      }
       if (!c.photos.length) target.append(el('p', 'No photos available', 'empty'));
       c.photos.forEach((photo, index) => {
         const figure = el('figure'), imageBox = el('div', null, 'image-box'), img = el('img');
-        img.src = photo.dataUrl;
+        img.src = photo.url;
         img.alt = photo.side + ' view';
         imageBox.append(img);
         for (const defect of c.defects.filter(d => d.photo === index)) {

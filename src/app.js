@@ -4,13 +4,37 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createStore } from './store.js';
 import { routeClaim } from './rules.js';
+import { fetchScan } from './scanner.js';
 
-const sampleRecord = JSON.parse(readFileSync(new URL('../data/sample-record.json', import.meta.url), 'utf8'));
+const sampleRecord = JSON.parse(readFileSync(new URL('../data/orders/EARBUDS-1001.json', import.meta.url), 'utf8'));
 const sampleOutput = JSON.parse(readFileSync(new URL('../data/sample-output.json', import.meta.url), 'utf8'));
 const webDir = fileURLToPath(new URL('../web/dist/', import.meta.url));
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
 
-export function createApp({ inspect, writeBrief }) {
+function phoneBrief(record) {
+  return {
+    agreedFacts: ['Delivered on ' + record.order.deliveredOn + ' with a 7-day return window.'],
+    buyerPosition: 'The buyer reports lines across the screen immediately after unboxing.',
+    sellerPosition: 'The seller says the screen was undamaged before shipping.',
+    evidenceForBuyer: ['The buyer reported damage on the delivery date.'],
+    evidenceForSeller: ['The seller reports testing the screen before shipping.'],
+    uncertainties: ['The affected screen layer, depth, and cause of the marks are unverified.']
+  };
+}
+
+function phoneFallback(record, defects = []) {
+  return {
+    item: record.order.item, defects, matchesComplaint: defects.length > 0,
+    evidence: [
+      { check: 'timeline', headline: 'Complaint on delivery day', finding: 'Buyer reported screen lines on the delivery date, within the return window.', quote: '', supports: 'buyer', strength: 'weak' },
+      { check: 'chat', headline: 'Seller reports pre-shipping test', finding: 'Seller states that the screen was perfect before shipping.', quote: 'Tested before shipping, screen is perfect, no lines or cracks', supports: 'seller', strength: 'weak' },
+      { check: 'cause', headline: 'Cause remains unverified', finding: 'The condition before delivery and the depth of visible marks are uncertain.', quote: '', supports: 'unclear', strength: 'weak' }
+    ],
+    recommendation: { decision: 'partial_refund', reasons: ['The timing and cause of damage remain uncertain.'] }
+  };
+}
+
+export function createApp({ inspect, writeBrief, scannerFetch = fetch }) {
   const app = express();
   const { createCase, getCase, joinJuror, addVote, closeVoting, publicView } = createStore();
 
@@ -37,8 +61,18 @@ export function createApp({ inspect, writeBrief }) {
     res.status(201).json({ caseId: id, caseUrl: '/case/' + id, item, defects, route });
   });
 
-  app.post('/api/cases', async (req, res) => {
-    const { complaint, photos, defects, record = sampleRecord, viewerUrl } = req.body ?? {};
+  async function submitCase(input, res) {
+    const { complaint, photos, defects, orderId = 'EARBUDS-1001', model, modelBytes } = input;
+    let record = input.record;
+    const isPhoneOrder = record === undefined && orderId === 'PHONE-2001';
+    if (record === undefined) {
+      if (typeof orderId !== 'string' || !/^[A-Z0-9-]+$/.test(orderId)) {
+        return res.status(400).json({ error: 'Unknown order ID' });
+      }
+      const path = new URL('../data/orders/' + orderId + '.json', import.meta.url);
+      if (!existsSync(path)) return res.status(400).json({ error: 'Unknown order ID: ' + orderId });
+      record = JSON.parse(readFileSync(path, 'utf8'));
+    }
     if (typeof complaint !== 'string' || !Array.isArray(photos) ||
         photos.length < 1 || photos.length > 4 ||
         photos.some(photo => !photo || !['front', 'back', 'left', 'right'].includes(photo.side) ||
@@ -49,11 +83,11 @@ export function createApp({ inspect, writeBrief }) {
 
     let inspection;
     let sample = false;
-    let brief = sampleOutput.brief;
+    let brief = isPhoneOrder ? phoneBrief(record) : sampleOutput.brief;
     try {
       inspection = await inspect({ photos, complaint, record, defects });
     } catch {
-      inspection = sampleOutput;
+      inspection = isPhoneOrder ? phoneFallback(record, Array.isArray(defects) ? defects : []) : { ...sampleOutput, ...(Array.isArray(defects) ? { defects } : {}) };
       sample = true;
     }
 
@@ -69,7 +103,7 @@ export function createApp({ inspect, writeBrief }) {
 
     const c = createCase({
       ...inspection,
-      complaint, photos, viewerUrl,
+      complaint, photos, model, modelBytes,
       order: record?.order ?? sampleRecord.order,
       brief,
       route: routeClaim(inspection),
@@ -77,6 +111,21 @@ export function createApp({ inspect, writeBrief }) {
     });
     const { id, item, defects: found, route } = publicView(c);
     res.status(201).json({ caseId: id, caseUrl: '/case/' + id, item, defects: found, route });
+  }
+
+  app.post('/api/cases', (req, res) => {
+    const { complaint, photos, defects, orderId, record } = req.body ?? {};
+    return submitCase({ complaint, photos, defects, orderId, record }, res);
+  });
+
+  app.post('/api/cases/import-scan', async (req, res) => {
+    let scan;
+    try {
+      scan = await fetchScan(scannerFetch);
+    } catch (error) {
+      return res.status(502).json({ error: 'Could not import from scanner: ' + error.message });
+    }
+    return submitCase({ ...scan, orderId: 'PHONE-2001' }, res);
   });
 
   app.use('/api/cases/:id', (req, res, next) => {
@@ -84,6 +133,22 @@ export function createApp({ inspect, writeBrief }) {
     if (!c) return res.status(404).json({ error: 'Case not found' });
     req.case = c;
     next();
+  });
+
+  app.get('/api/cases/:id/photos/:n', (req, res) => {
+    const photo = /^\d+$/.test(req.params.n) && req.case.photos?.[Number(req.params.n)];
+    const match = photo && /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/.exec(photo.dataUrl);
+    if (!match) return res.status(404).json({ error: 'Photo not found' });
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Content-Security-Policy', "sandbox; default-src 'none'");
+    res.type(match[1]).send(Buffer.from(match[2], 'base64'));
+  });
+
+  app.get('/api/cases/:id/model.glb', (req, res) => {
+    if (!req.case.modelBytes) return res.status(404).json({ error: 'Model not found' });
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.type('model/gltf-binary').send(Buffer.from(req.case.modelBytes));
   });
 
   app.get('/api/cases/:id', (req, res) => res.json(publicView(req.case)));

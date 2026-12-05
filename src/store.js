@@ -47,10 +47,10 @@ function countsOnly({ counts, total }) {
 }
 
 export function publicView(c) {
-  const { id, item, complaint, photos, defects, evidence, brief, route, sample, open, result, viewerUrl } = c;
+  const { id, item, complaint, photos, defects, evidence, brief, route, sample, open, result, model } = c;
   const { all, buyer, seller } = c.closedTotals ?? voteTotals(c);
   return {
-    id, item, complaint, photos, defects, evidence: evidence.map(e => ({ ...e, juryVisible: e.check !== "history" })), brief, route, sample, viewerUrl,
+    id, item, complaint, photos: photos.map(({ side, source }, i) => ({ side, source, url: "/api/cases/" + id + "/photos/" + i })), defects, evidence: evidence.map(e => ({ ...e, juryVisible: e.check !== "history" })), brief, route, sample, ...(model ? { model: { url: "/api/cases/" + id + "/model.glb", annotations: model.annotations } } : {}),
     voting: {
       open,
       ...countsOnly(all),
