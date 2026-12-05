@@ -27,7 +27,7 @@ test('inspect sends every photo, the complaint and the case record to the model'
 
 test('inspect keeps defects the scanner already found', async () => {
   const out = await makeInspect(async () => goodReply)({ photos: [p0], complaint: 'x', record, defects: [scannerDefect] });
-  assert.deepEqual(out.defects, [scannerDefect]);
+  assert.deepEqual(out.defects, [{ ...scannerDefect, assessedBy: 'scanner' }]);
 });
 
 test('inspect rejects a reply with an unknown check or supports value', async () => {
@@ -114,8 +114,54 @@ test('brief excludes history evidence even when called directly', async () => {
   assert.ok(!JSON.stringify(seen).includes('Five claims'));
 });
 
-test('scanner defects may have unknown type and severity', async () => {
+
+test('inspection fills unknown scanner labels by index without changing scanner evidence', async () => {
   const unknown = { ...scannerDefect, type: 'unknown', severity: 'unknown' };
-  const result = await makeInspect(async () => goodReply)({ photos: [p0], complaint: 'x', record, defects: [unknown] });
-  assert.deepEqual(result.defects, [unknown]);
+  const partial = { ...scannerDefect, type: 'Scratch', severity: 'unknown' };
+  const result = await makeInspect(async () => ({
+    ...goodReply,
+    defectAssessments: [
+      { index: 2, type: 'Screen crack', severity: 'moderate' },
+      { index: 0, type: 'Hairline scratch', severity: 'minor' },
+      { index: 1, type: 'Surface mark', severity: 'minor' }
+    ]
+  }))({ photos: [p0], complaint: 'x', record, defects: [unknown, scannerDefect, partial] });
+  assert.deepEqual(result.defects, [
+    { ...unknown, type: 'Hairline scratch', severity: 'minor', assessedBy: 'ai' },
+    { ...scannerDefect, assessedBy: 'scanner' },
+    { ...partial, severity: 'moderate', assessedBy: 'ai' }
+  ]);
+});
+
+test('missing or unusable assessments fall back independently', async () => {
+  const unknown = { ...scannerDefect, type: 'unknown', severity: 'unknown' };
+  const result = await makeInspect(async () => ({
+    ...goodReply,
+    defectAssessments: [
+      { index: 0, type: 'a very long defect name', severity: 'unknown' },
+      { index: 2, type: 'Screen crack', severity: 'bad' }
+    ]
+  }))({ photos: [p0], complaint: 'x', record, defects: [unknown, unknown, unknown] });
+  assert.deepEqual(result.defects, [
+    { ...unknown, type: 'Surface mark', severity: 'minor', assessedBy: 'ai' },
+    { ...unknown, type: 'Surface mark', severity: 'minor', assessedBy: 'ai' },
+    { ...unknown, type: 'Screen crack', severity: 'minor', assessedBy: 'ai' }
+  ]);
+});
+
+test('inspection keeps only the two strongest visible contested findings, retaining history and order', async () => {
+  const finding = (headline, strength, check = 'cause', supports = 'unclear') => ({
+    ...goodReply.evidence[0], headline, strength, check, supports
+  });
+  const evidence = [
+    finding('Weak contested', 'weak'),
+    finding('History one', 'weak', 'history'),
+    finding('Moderate contested', 'moderate'),
+    finding('Strong buyer', 'strong', 'chat', 'buyer'),
+    finding('Strong contested', 'strong'),
+    finding('History two', 'weak', 'history'),
+    finding('Another weak', 'weak')
+  ];
+  const result = await makeInspect(async () => ({ ...goodReply, evidence }))({ photos: [p0], complaint: 'x', record });
+  assert.deepEqual(result.evidence, [evidence[1], evidence[2], evidence[3], evidence[4], evidence[5]]);
 });

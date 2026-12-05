@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { createStore } from './store.js';
 import { routeClaim } from './rules.js';
 import { fetchScan } from './scanner.js';
+import { labelDefects } from './defects.js';
 
 const sampleRecord = JSON.parse(readFileSync(new URL('../data/orders/EARBUDS-1001.json', import.meta.url), 'utf8'));
 const sampleOutput = JSON.parse(readFileSync(new URL('../data/sample-output.json', import.meta.url), 'utf8'));
@@ -27,8 +28,7 @@ function phoneFallback(record, defects = []) {
     item: record.order.item, defects, matchesComplaint: defects.length > 0,
     evidence: [
       { check: 'timeline', headline: 'Complaint on delivery day', finding: 'Buyer reported screen lines on the delivery date, within the return window.', quote: '', supports: 'buyer', strength: 'weak' },
-      { check: 'chat', headline: 'Seller reports pre-shipping test', finding: 'Seller states that the screen was perfect before shipping.', quote: 'Tested before shipping, screen is perfect, no lines or cracks', supports: 'seller', strength: 'weak' },
-      { check: 'cause', headline: 'Cause remains unverified', finding: 'The condition before delivery and the depth of visible marks are uncertain.', quote: '', supports: 'unclear', strength: 'weak' }
+      { check: 'chat', headline: 'Seller reports pre-shipping test', finding: 'Seller states that the screen was perfect before shipping.', quote: 'Tested before shipping, screen is perfect, no lines or cracks', supports: 'seller', strength: 'weak' }
     ],
     recommendation: { decision: 'partial_refund', reasons: ['The timing and cause of damage remain uncertain.'] }
   };
@@ -88,6 +88,7 @@ export function createApp({ inspect, writeBrief, scannerFetch = fetch }) {
       inspection = await inspect({ photos, complaint, record, defects });
     } catch {
       inspection = isPhoneOrder ? phoneFallback(record, Array.isArray(defects) ? defects : []) : { ...sampleOutput, ...(Array.isArray(defects) ? { defects } : {}) };
+      inspection = { ...inspection, defects: labelDefects(inspection.defects, [], Array.isArray(defects)) };
       sample = true;
     }
 

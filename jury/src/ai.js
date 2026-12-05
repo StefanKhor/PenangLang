@@ -1,4 +1,5 @@
 import OpenAI from 'openai';
+import { labelDefects } from './defects.js';
 import { inspectionPrompt, inspectionSchema, defectSchema, briefPrompt, briefSchema } from './prompts.js';
 
 // Validate model replies independently of the SDK's structured-output enforcement.
@@ -37,8 +38,11 @@ export function makeInspect(callModel) {
       }) },
       ...photos.map(({ dataUrl }) => ({ type: 'image_url', image_url: { url: dataUrl } }))
     ];
-    const out = await callModel({ system: inspectionPrompt, content, schema: inspectionSchema, schemaName: 'inspection' });
-    validate(out, inspectionSchema);
+    const reply = await callModel({ system: inspectionPrompt, content, schema: inspectionSchema, schemaName: 'inspection' });
+    const { defectAssessments, ...out } = reply;
+    // Assessments are best-effort: validate the rest of the structured reply,
+    // then validate each missing label independently so one bad entry cannot erase the inspection.
+    validate({ ...out, defectAssessments: [] }, inspectionSchema);
     for (const { headline } of out.evidence) {
       if (!headline.trim() || headline.trim().split(/\s+/).length > 8) {
         throw new Error('Invalid evidence headline');
@@ -49,12 +53,18 @@ export function makeInspect(callModel) {
       if (defect.photo >= photos.length) throw new Error('Defect refers to an absent photo');
     };
     out.defects.forEach(checkDefect);
+    const strengthRank = { weak: 1, moderate: 2, strong: 3 };
+    const contested = out.evidence.map((finding, index) => ({ finding, index }))
+      .filter(({ finding }) => finding.check !== 'history' && finding.supports === 'unclear')
+      .sort((a, b) => strengthRank[b.finding.strength] - strengthRank[a.finding.strength]);
+    const dropped = new Set(contested.slice(2).map(({ index }) => index));
+    out.evidence = out.evidence.filter((_, index) => !dropped.has(index));
     if (defects !== undefined) {
       if (!Array.isArray(defects)) throw new Error('Invalid scanner defects');
       defects.forEach(checkDefect);
-      return { ...out, defects };
+      return { ...out, defects: labelDefects(defects, defectAssessments, true) };
     }
-    return out;
+    return { ...out, defects: labelDefects(out.defects) };
   };
 }
 
@@ -82,6 +92,8 @@ export function makeWriteBrief(callModel) {
     const content = [{ type: 'text', text: JSON.stringify({ item, complaint, record: juryRecord, defects, evidence: evidence.filter(e => e.check !== "history") }) }];
     const out = await callModel({ system: briefPrompt, content, schema: briefSchema, schemaName: 'case_brief' });
     validate(out, briefSchema);
+    // Keep the brief short for jurors even if the model over-writes: at most 3 points per list.
+    for (const key of ['agreedFacts', 'evidenceForBuyer', 'evidenceForSeller', 'uncertainties']) out[key] = out[key].slice(0, 3);
     return out;
   };
 }

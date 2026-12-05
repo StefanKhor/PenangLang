@@ -347,7 +347,7 @@ test('scanner import preserves evidence and serves model bytes even on AI fallba
   const view = await viewCase(caseId);
   assert.equal(view.sample, true);
   assert.equal(view.complaint, 'screen damage');
-  assert.deepEqual(view.defects, [unknownDefect]);
+  assert.deepEqual(view.defects, [{ ...unknownDefect, type: 'Surface mark', severity: 'minor', assessedBy: 'ai' }]);
   assert.equal(view.item, 'Smartphone, used, Grade A');
   assert.deepEqual(view.model, { url: '/api/cases/' + caseId + '/model.glb', annotations: [{ label: 'Screen', observation: 'Line', position: [1, 2, 3] }] });
   const model = await fetch(base + view.model.url);
@@ -363,4 +363,15 @@ test('unreachable scanner returns a readable 502', async () => {
   fakes.scannerFetch = async () => { throw new Error('connection refused'); };
   const result = await post('/api/cases/import-scan', {}, 502);
   assert.match(result.error, /scanner/i);
+});
+
+test('ordinary inspection fallback preserves supplied scanner geometry and labels unknown defects', async () => {
+  const complete = liveInspection.defects[0];
+  const { caseId, defects } = await post('/api/cases', { ...capture, defects: [unknownDefect, complete] }, 201);
+  const expected = [
+    { ...unknownDefect, type: 'Surface mark', severity: 'minor', assessedBy: 'ai' },
+    { ...complete, assessedBy: 'scanner' }
+  ];
+  assert.deepEqual(defects, expected);
+  assert.deepEqual((await viewCase(caseId)).defects, expected);
 });

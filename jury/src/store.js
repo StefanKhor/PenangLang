@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { CHOICES, ROLES, tally, splitTally } from './rules.js';
+import { labelDefects } from './defects.js';
 
 const minRating = 4.5;
 const profiles = JSON.parse(readFileSync(new URL('../data/juror-pool.json', import.meta.url), 'utf8'));
@@ -58,7 +59,7 @@ export function publicView(c) {
   const { id, item, complaint, photos, defects, evidence, brief, route, sample, open, result, model } = c;
   const { all, buyer, seller } = c.closedTotals ?? voteTotals(c);
   return {
-    id, item, complaint, photos: photos.map(({ side, source }, i) => ({ side, source, url: "/api/cases/" + id + "/photos/" + i })), defects, evidence: evidence.map(e => ({ ...e, juryVisible: e.check !== "history" })), brief, route, sample, ...(model ? { model: { url: "/api/cases/" + id + "/model.glb", annotations: model.annotations } } : {}),
+    id, item, complaint, photos: photos.map(({ side, source }, i) => ({ side, source, url: "/api/cases/" + id + "/photos/" + i })), defects: labelDefects(defects), evidence: evidence.map(e => ({ ...e, juryVisible: e.check !== "history" })), brief, route, sample, ...(model ? { model: { url: "/api/cases/" + id + "/model.glb", annotations: model.annotations } } : {}),
     selection: {
       simulated: true, minRating, eligiblePool: 1284, drawn: c.jurors.size,
       excludedForConflict: 3, rules: selectionRules
