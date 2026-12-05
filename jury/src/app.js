@@ -116,12 +116,30 @@ export function createApp({ inspect, writeBrief, scannerFetch = fetch }) {
     res.status(201).json({ caseId: id, caseUrl: '/case/' + id, item, defects: found, route });
   }
 
+  // On a public host anyone with the link can start a paid AI run, so AI_DAILY_LIMIT
+  // caps how many new claims are accepted per day. Unset means no cap (local use).
+  const aiRuns = { day: '', count: 0 };
+  function overDailyLimit(res) {
+    const limit = Number(process.env.AI_DAILY_LIMIT);
+    if (!Number.isFinite(limit) || limit <= 0) return false;
+    const today = new Date().toISOString().slice(0, 10);
+    if (aiRuns.day !== today) { aiRuns.day = today; aiRuns.count = 0; }
+    if (aiRuns.count >= limit) {
+      res.status(429).json({ error: 'Daily limit for new claims reached on this demo. Try again tomorrow.' });
+      return true;
+    }
+    aiRuns.count += 1;
+    return false;
+  }
+
   app.post('/api/cases', (req, res) => {
+    if (overDailyLimit(res)) return;
     const { complaint, photos, defects, orderId, record } = req.body ?? {};
     return submitCase({ complaint, photos, defects, orderId, record }, res);
   });
 
   app.post('/api/cases/import-scan', async (req, res) => {
+    if (overDailyLimit(res)) return;
     let scan;
     try {
       scan = await fetchScan(scannerFetch);
@@ -174,7 +192,7 @@ export function createApp({ inspect, writeBrief, scannerFetch = fetch }) {
   });
 
   app.get('/api/cases/:id/qr', async (req, res) => {
-    const publicUrl = (process.env.PUBLIC_URL || 'http://localhost:3000').replace(/\/+$/, '');
+    const publicUrl = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3000').replace(/\/+$/, '');
     const svg = await QRCode.toString(publicUrl + '/vote/' + req.params.id, { type: 'svg' });
     res.type('svg').send(svg);
   });

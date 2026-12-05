@@ -1,0 +1,20 @@
+# Deploys the whole demo (scanner + Fair Refund) as one always-on web service on Render.
+# In Render: New > Blueprint > pick this repository, then fill in OPENAI_API_KEY when asked.
+services:
+  - type: web
+    name: fair-refund
+    runtime: node
+    plan: free
+    buildCommand: npm run setup
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-6.2-sol
+      # Caps paid AI runs, since the link is public.
+      - key: AI_DAILY_LIMIT
+        value: "60"
