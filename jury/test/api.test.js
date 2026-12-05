@@ -394,3 +394,18 @@ test('resetting a case clears jurors, votes and the verdict, and reopens voting'
     assert.equal(again.voting.total, 1);
   } finally { server.close(); }
 });
+
+test('AI_DAILY_LIMIT caps new claims and answers 429 after the limit', async () => {
+  process.env.AI_DAILY_LIMIT = '1';
+  const app = createApp({ inspect: async () => { throw new Error('offline'); }, writeBrief: async () => { throw new Error('offline'); } });
+  const server = app.listen(0);
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const body = JSON.stringify({ complaint: 'x', photos: [{ side: 'front', dataUrl: 'data:image/jpeg;base64,/9j/4AAQ', source: 'uploaded' }] });
+  const send = () => fetch(url + '/api/cases', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+  try {
+    assert.equal((await send()).status, 201);
+    const second = await send();
+    assert.equal(second.status, 429);
+    assert.match((await second.json()).error, /Daily limit/);
+  } finally { delete process.env.AI_DAILY_LIMIT; server.close(); }
+});

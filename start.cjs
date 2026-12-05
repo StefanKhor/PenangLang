@@ -6,7 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const scannerPort = process.env.SCANNER_PORT || '4173';
-const juryPort = process.env.JURY_PORT || '3000';
+// A host such as Render tells the app which port to listen on through PORT.
+const juryPort = process.env.JURY_PORT || process.env.PORT || '3000';
 const scannerUrl = `http://127.0.0.1:${scannerPort}`;
 
 if (!fs.existsSync(path.join(__dirname, 'jury/web/dist/index.html'))) {

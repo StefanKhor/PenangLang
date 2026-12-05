@@ -1,9 +1,10 @@
 {
   "name": "penanglang",
   "private": true,
+  "engines": { "node": ">=20.12" },
   "description": "Fair Refund: 3D damage scan, AI evidence validation, human jury.",
   "scripts": {
-    "setup": "npm ci --prefix evidence-poc && npm ci --prefix jury && npm ci --prefix jury/web && npm run build --prefix jury/web",
+    "setup": "npm ci --prefix evidence-poc && npm ci --prefix jury && npm ci --include=dev --prefix jury/web && npm run build --prefix jury/web",
     "start": "node start.cjs",
     "test": "npm test --prefix evidence-poc && npm test --prefix jury"
   }

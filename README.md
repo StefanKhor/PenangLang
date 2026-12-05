@@ -34,6 +34,21 @@ Copy `jury/.env.example` to `jury/.env` and fill in:
 
 `SCANNER_PORT` and `JURY_PORT` change the ports used by `npm start`.
 
+## Deploy
+
+The demo runs as one always-on web service: one start launches the scanner in the background and Fair Refund on the public port. `render.yaml` describes it for [Render](https://render.com):
+
+1. In Render choose **New > Blueprint** and pick this repository.
+2. Enter `OPENAI_API_KEY` when asked.
+3. Open the address Render gives you.
+
+Things to know about a public deployment:
+
+- `AI_DAILY_LIMIT` (60 in `render.yaml`) caps how many new claims are accepted per day, because anyone with the link can start a paid AI run.
+- Cases and votes live in memory, so they reset when the service restarts or sleeps. Keep it to one instance.
+- The scanner's demo photos show the event room with people in the background.
+- It is not suited to serverless hosts such as Vercel, which do not keep one server running.
+
 ## What is live and what is prepared
 
 - The scanner shows a prepared phone result; new camera captures are not analysed (see `evidence-poc/README.md`).
