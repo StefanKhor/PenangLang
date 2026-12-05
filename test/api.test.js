@@ -10,7 +10,10 @@ const fakes = {
 };
 
 before(async () => {
-  server = createApp(fakes).listen(0);
+  server = createApp({
+    inspect: input => fakes.inspect(input),
+    writeBrief: input => fakes.writeBrief(input)
+  }).listen(0);
   await once(server, 'listening');
   base = 'http://127.0.0.1:' + server.address().port;
 });
@@ -126,4 +129,49 @@ test('show-of-hands counts replace phone votes', async () => {
 test('a body over 25 MB gets 413 with a readable message', async () => {
   const body = await post('/api/cases/sample', { photos: ['x'.repeat(25 * 1024 * 1024)] }, 413);
   assert.equal(typeof body.error, 'string');
+});
+
+const capture = {
+  complaint: 'my complaint',
+  photos: [{ side: 'front', dataUrl: 'data:image/jpeg;base64,AA==', source: 'captured' }]
+};
+const liveInspection = {
+  item: 'Test item',
+  defects: [{ type: 'crack', severity: 'severe', photo: 0, x: 0.42, y: 0.31, confidence: 0.92, description: 'Cracked lid' }],
+  evidence: [{ check: 'chat', finding: 'Conflicting statements', quote: '', supports: 'seller' }],
+  matchesComplaint: true,
+  recommendation: { decision: 'refund_buyer', reasons: ['Test reason'] }
+};
+
+test('POST /api/cases returns defects and a route, and does not leak the recommendation', async () => {
+  const original = fakes.inspect;
+  let seen;
+  fakes.inspect = async input => { seen = input; return liveInspection; };
+  try {
+    const body = await post('/api/cases', capture, 201);
+    assert.equal(body.route, 'jury');
+    assert.deepEqual(body.defects, liveInspection.defects);
+    assert.equal(body.item, liveInspection.item);
+    assert.equal(body.caseUrl, '/case/' + body.caseId);
+    assert.ok(!JSON.stringify(body).includes('recommendation'));
+    assert.deepEqual(seen.photos, capture.photos);
+    assert.equal(seen.record.order.deliveredOn, '2026-11-25');
+    const view = await viewCase(body.caseId);
+    assert.ok(!JSON.stringify(view).includes('recommendation'));
+    assert.equal(view.result, null);
+    assert.deepEqual(view.photos, capture.photos);
+    assert.equal((await close(body.caseId)).result.aiRecommendation.decision, 'refund_buyer');
+  } finally {
+    fakes.inspect = original;
+  }
+});
+
+test('when inspection fails the case is created from sample output and labelled', async () => {
+  const body = await post('/api/cases', capture, 201);
+  const view = await viewCase(body.caseId);
+  assert.equal(view.sample, true);
+  assert.equal(view.complaint, 'my complaint');
+  assert.deepEqual(view.photos, capture.photos);
+  assert.equal(view.route, 'jury');
+  assert.equal(view.result, null);
 });

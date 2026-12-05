@@ -35,10 +35,10 @@ function countsOnly({ counts, total }) {
 }
 
 export function publicView(c) {
-  const { id, item, complaint, photos, defects, evidence, brief, route, sample, open, result } = c;
+  const { id, item, complaint, photos, defects, evidence, brief, route, sample, open, result, viewerUrl } = c;
   const { all, buyer, seller } = c.closedTotals ?? voteTotals(c);
   return {
-    id, item, complaint, photos, defects, evidence, brief, route, sample,
+    id, item, complaint, photos, defects, evidence, brief, route, sample, viewerUrl,
     voting: {
       open,
       ...countsOnly(all),

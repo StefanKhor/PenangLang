@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { makeInspect, openaiCallModel } from '../src/ai.js';
+
+const record = JSON.parse(readFileSync(new URL('../data/sample-record.json', import.meta.url)));
+const p0 = { side: 'front', dataUrl: 'data:image/jpeg;base64,AA==', source: 'captured' };
+const p1 = { ...p0, side: 'back' };
+const crack = { type: 'crack', severity: 'severe', photo: 0, x: 0.42, y: 0.31, confidence: 0.92, description: 'Cracked lid' };
+const scannerDefect = { ...crack, x: 0.5 };
+const goodReply = {
+  item: 'earbuds', defects: [crack],
+  evidence: [{ check: 'chat', finding: 'Conflicting statements', quote: '', supports: 'seller' }],
+  matchesComplaint: true,
+  recommendation: { decision: 'partial_refund', reasons: ['Timing uncertain'] }
+};
+
+test('inspect sends every photo, the complaint and the case record to the model', async () => {
+  let seen;
+  const inspect = makeInspect(async req => { seen = req; return goodReply; });
+  assert.deepEqual(await inspect({ photos: [p0, p1], complaint: 'lid broken', record }), goodReply);
+  assert.deepEqual(seen.content.filter(c => c.type === 'image_url').map(c => c.image_url.url), [p0.dataUrl, p1.dataUrl]);
+  const text = seen.content.find(c => c.type === 'text').text;
+  assert.ok(text.includes('lid broken'));
+  assert.ok(text.includes('packed that batch in a hurry'));
+});
+
+test('inspect keeps defects the scanner already found', async () => {
+  const out = await makeInspect(async () => goodReply)({ photos: [p0], complaint: 'x', record, defects: [scannerDefect] });
+  assert.deepEqual(out.defects, [scannerDefect]);
+});
+
+test('inspect rejects a reply with an unknown check or supports value', async () => {
+  for (const bad of [{ check: 'unknown' }, { supports: 'unknown' }]) {
+    const badReply = { ...goodReply, evidence: [{ ...goodReply.evidence[0], ...bad }] };
+    await assert.rejects(makeInspect(async () => badReply)({ photos: [p0], complaint: 'x', record }));
+  }
+});
+
+test('inspect rejects a defect that points at a photo that was not sent', async () => {
+  await assert.rejects(makeInspect(async () => ({ ...goodReply, defects: [{ ...crack, photo: 3 }] }))({ photos: [p0], complaint: 'x', record }));
+});
+
+test('inspect rejects off-schema coordinate and missing fields', async () => {
+  for (const badReply of [{ ...goodReply, defects: [{ ...crack, x: 1.1 }] }, { ...goodReply, recommendation: undefined }]) {
+    await assert.rejects(makeInspect(async () => badReply)({ photos: [p0], complaint: 'x', record }));
+  }
+});
+
+test('missing API key rejects without attempting a live call', async () => {
+  const previous = process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  try {
+    await assert.rejects(openaiCallModel({}), /OPENAI_API_KEY/);
+  } finally {
+    if (previous !== undefined) process.env.OPENAI_API_KEY = previous;
+  }
+});

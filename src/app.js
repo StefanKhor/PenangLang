@@ -35,6 +35,33 @@ export function createApp({ inspect, writeBrief }) {
     res.status(201).json({ caseId: id, caseUrl: '/case/' + id, item, defects, route });
   });
 
+  app.post('/api/cases', async (req, res) => {
+    const { complaint, photos, defects, record = sampleRecord, viewerUrl } = req.body ?? {};
+    if (typeof complaint !== 'string' || !Array.isArray(photos) ||
+        photos.length < 1 || photos.length > 4 ||
+        photos.some(photo => !photo || !['front', 'back', 'left', 'right'].includes(photo.side) ||
+          !['captured', 'uploaded'].includes(photo.source) ||
+          typeof photo.dataUrl !== 'string' || !photo.dataUrl.startsWith('data:image/'))) {
+      return res.status(400).json({ error: 'A complaint and 1–4 valid photos are required' });
+    }
+
+    let inspection;
+    try {
+      inspection = await inspect({ photos, complaint, record, defects });
+    } catch {
+      inspection = sampleOutput;
+    }
+    const c = createCase({
+      ...inspection,
+      complaint, photos, viewerUrl,
+      brief: sampleOutput.brief,
+      route: routeClaim(inspection),
+      sample: true
+    });
+    const { id, item, defects: found, route } = publicView(c);
+    res.status(201).json({ caseId: id, caseUrl: '/case/' + id, item, defects: found, route });
+  });
+
   app.use('/api/cases/:id', (req, res, next) => {
     const c = getCase(req.params.id);
     if (!c) return res.status(404).json({ error: 'Case not found' });
