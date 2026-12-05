@@ -410,3 +410,7 @@
 @keyframes capture-lock-pulse{0%,100%{box-shadow:0 0 10px #ff904f44,inset 0 0 12px #ff904f22}50%{box-shadow:0 0 22px #ff904f88,inset 0 0 18px #ff904f44}}
 @keyframes capture-fill{to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){.import-screen .import-spinner{animation:import-spin 1s linear infinite!important}}
+
+/* Tiny, deliberately unobtrusive control for clearing test votes before a demo. */
+.jury-reset{margin-left:10px;padding:0 4px;border:0;background:none;font:inherit;font-size:10px;color:inherit;opacity:.28;cursor:pointer}
+.jury-reset:hover,.jury-reset:focus-visible{opacity:.8;text-decoration:underline}

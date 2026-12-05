@@ -140,7 +140,18 @@ export function createStore() {
     return c;
   }
 
-  return { createCase, getCase, joinJuror, addVote, closeVoting, publicView };
+  // Clears the jury for a case: jurors, votes and any verdict. Voting reopens.
+  function resetVoting(id) {
+    const c = requireCase(id);
+    c.jurors.clear();
+    c.votes.clear();
+    delete c.closedTotals;
+    c.result = null;
+    c.open = true;
+    return c;
+  }
+
+  return { createCase, getCase, joinJuror, addVote, closeVoting, resetVoting, publicView };
 }
 
-export const { createCase, getCase, joinJuror, addVote, closeVoting } = createStore();
+export const { createCase, getCase, joinJuror, addVote, closeVoting, resetVoting } = createStore();

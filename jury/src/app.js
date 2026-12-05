@@ -36,13 +36,15 @@ function phoneFallback(record, defects = []) {
 
 export function createApp({ inspect, writeBrief, scannerFetch = fetch }) {
   const app = express();
-  const { createCase, getCase, joinJuror, addVote, closeVoting, publicView } = createStore();
+  const { createCase, getCase, joinJuror, addVote, closeVoting, resetVoting, publicView } = createStore();
 
   app.use('/api', (req, res, next) => {
     res.set({
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type'
+      'Access-Control-Allow-Headers': 'Content-Type',
+      // Live tallies must never come from a browser cache.
+      'Cache-Control': 'no-store'
     });
     if (req.method === 'OPTIONS') return res.sendStatus(204);
     next();
@@ -161,6 +163,10 @@ export function createApp({ inspect, writeBrief, scannerFetch = fetch }) {
   app.post('/api/cases/:id/votes', (req, res) => {
     const c = addVote(req.params.id, req.body?.voterId, req.body?.choice);
     res.json({ voting: publicView(c).voting });
+  });
+
+  app.post('/api/cases/:id/reset', (req, res) => {
+    res.json(publicView(resetVoting(req.params.id)));
   });
 
   app.post('/api/cases/:id/close', (req, res) => {

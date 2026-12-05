@@ -375,3 +375,22 @@ test('ordinary inspection fallback preserves supplied scanner geometry and label
   assert.deepEqual(defects, expected);
   assert.deepEqual((await viewCase(caseId)).defects, expected);
 });
+
+test('resetting a case clears jurors, votes and the verdict, and reopens voting', async () => {
+  const app = createApp({ inspect: async () => { throw new Error('unused'); }, writeBrief: async () => { throw new Error('unused'); } });
+  const server = app.listen(0);
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const post = (path, body = {}) => fetch(url + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+  try {
+    const { caseId } = await post('/api/cases/sample');
+    await post(`/api/cases/${caseId}/votes`, { voterId: 'phone-1', choice: 'refund_buyer' });
+    await post(`/api/cases/${caseId}/close`);
+    const view = await post(`/api/cases/${caseId}/reset`);
+    assert.equal(view.voting.open, true);
+    assert.equal(view.voting.total, 0);
+    assert.equal(view.voting.jurors.length, 0);
+    assert.equal(view.result, null);
+    const again = await post(`/api/cases/${caseId}/votes`, { voterId: 'phone-1', choice: 'partial_refund' });
+    assert.equal(again.voting.total, 1);
+  } finally { server.close(); }
+});
