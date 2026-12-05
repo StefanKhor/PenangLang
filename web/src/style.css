@@ -171,3 +171,33 @@
   .role-top .logo, .phone-top .logo {font-size:18px}
   .role-top .logo-mark, .phone-top .logo-mark {width:33px;height:33px}
 }
+
+/* Weighted evidence and clear, compact stage navigation. */
+.summary-strip{display:flex;align-items:center;justify-content:center;gap:0;background:var(--surface);color:var(--ink);border-top:1px solid var(--border);font-size:13px;font-weight:750}
+.summary-strip a{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 20px;min-height:38px;text-align:center}
+.summary-strip a+a{border-left:1px solid var(--border)}
+.summary-strip svg{color:var(--primary);flex-shrink:0}
+.summary-strip a:hover{background:var(--tint)}
+.topbar .summary-strip a:focus-visible{outline-color:var(--primary);outline-offset:-3px}
+.stage{scroll-margin-top:125px}
+.host .scan-grid .photo-frame{width:fit-content;max-width:100%;margin-inline:auto}
+.host .scan-grid .photo-frame img{max-height:390px;width:auto;max-width:100%;object-fit:contain}
+.host .scan-grid .viewer{height:390px}
+.live-ai{background:#dcfce7;color:#166534;gap:6px}
+.live-ai>span{width:7px;height:7px;border-radius:50%;background:#16a34a}
+.strength-dots{display:inline-flex;align-items:center;gap:3px;flex-shrink:0;color:currentColor}
+.strength-dots i{display:block;width:6px;height:6px;border-radius:50%;background:currentColor}
+.evidence-top .strength-dots{margin-left:auto;color:var(--primary)}
+.evidence-card.hidden-evidence{background:#f1f1f1;color:#666;border-color:#d9d9d9}
+.evidence-card.hidden-evidence .check-icon,.evidence-card.hidden-evidence .strength-dots{background:transparent;color:#666}
+.evidence-card:focus-visible,.decision-chip:focus-visible,.pin:focus-visible{outline:3px solid var(--primary);outline-offset:3px;box-shadow:0 0 0 2px white}
+.juror-note{font-size:13px;color:var(--muted);max-width:290px;line-height:1.4}
+.empty-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:1px dashed currentColor;color:var(--muted);animation:empty-pulse 2.5s ease-in-out infinite}
+@keyframes empty-pulse{0%,100%{opacity:.4;transform:scale(.95)}50%{opacity:.85;transform:scale(1)}}
+.waiting{font-weight:650;text-align:center;padding:12px 0 22px}
+.outcome-steps{display:grid;gap:8px;margin-top:16px;font-size:15px}
+.outcome-steps li{display:flex;align-items:center;gap:9px}
+.verdict .verdict-decision{font-size:18px;font-weight:800}
+.phone-outcome{display:grid;gap:8px;color:var(--ink);font-size:19px;font-weight:750}
+.phone-outcome strong{font-size:clamp(30px,8vw,42px);color:var(--primary);line-height:1.1}
+@media(max-width:850px){.summary-strip a{font-size:11px;padding:8px;flex:1}.stage{scroll-margin-top:170px}.summary-strip svg{width:15px}.host .scan-grid .photo-frame img{max-height:340px}}

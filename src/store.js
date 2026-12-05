@@ -30,6 +30,18 @@ function countManual(counts) {
   };
 }
 
+function outcome(decision, order) {
+  if (!decision) return null;
+  const { price = 189, currency = 'RM' } = order ?? {};
+  const refundAmount = decision === 'refund_buyer' ? price :
+    decision === 'partial_refund' ? Math.round(price * 50) / 100 : 0;
+  const steps = decision === 'side_with_seller'
+    ? ['Claim closed', 'Buyer notified with the evidence report']
+    : ['Refund issued to buyer', 'Seller notified with the evidence report'];
+  if (decision === 'refund_buyer') steps.push('Return label sent');
+  return { refundAmount, currency, steps };
+}
+
 function countsOnly({ counts, total }) {
   return { counts, total };
 }
@@ -38,7 +50,7 @@ export function publicView(c) {
   const { id, item, complaint, photos, defects, evidence, brief, route, sample, open, result, viewerUrl } = c;
   const { all, buyer, seller } = c.closedTotals ?? voteTotals(c);
   return {
-    id, item, complaint, photos, defects, evidence, brief, route, sample, viewerUrl,
+    id, item, complaint, photos, defects, evidence: evidence.map(e => ({ ...e, juryVisible: e.check !== "history" })), brief, route, sample, viewerUrl,
     voting: {
       open,
       ...countsOnly(all),
@@ -96,6 +108,7 @@ export function createStore() {
     c.closedTotals = totals;
     c.result = {
       juryDecision: totals.all.decision,
+      outcome: outcome(totals.all.decision, c.order),
       buyerDecision: totals.buyer.decision,
       sellerDecision: totals.seller.decision,
       consensus: totals.consensus,

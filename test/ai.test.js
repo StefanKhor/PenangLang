@@ -10,7 +10,7 @@ const crack = { type: 'crack', severity: 'severe', photo: 0, x: 0.42, y: 0.31, c
 const scannerDefect = { ...crack, x: 0.5 };
 const goodReply = {
   item: 'earbuds', defects: [crack],
-  evidence: [{ check: 'chat', headline: 'Conflicting statements', finding: 'Conflicting statements', quote: '', supports: 'seller' }],
+  evidence: [{ check: 'chat', headline: 'Conflicting statements', finding: 'Conflicting statements', quote: '', supports: 'seller', strength: 'moderate' }],
   matchesComplaint: true,
   recommendation: { decision: 'partial_refund', reasons: ['Timing uncertain'] }
 };
@@ -80,7 +80,11 @@ test('the brief call never receives the recommendation or the route', async () =
   assert.ok(!sent.includes('refund_buyer'));
   assert.ok(!sent.includes('recommendation'));
   assert.ok(!sent.includes('"route"'));
-  assert.deepEqual(JSON.parse(seen.content[0].text), briefInput);
+  const { history, ...juryRecord } = record;
+  assert.deepEqual(JSON.parse(seen.content[0].text), { ...briefInput, record: juryRecord });
+  assert.ok(!sent.includes('history'));
+  assert.ok(!sent.includes('buyerDamageClaimsLast30Days'));
+  assert.ok(!sent.includes('listingComplaintsLast30Days'));
 });
 
 test('a brief missing a section is rejected', async () => {
@@ -93,4 +97,19 @@ test('inspection requires a non-empty headline of eight words or fewer', async (
     const evidence = [{ ...goodReply.evidence[0], headline }];
     await assert.rejects(makeInspect(async () => ({ ...goodReply, evidence }))({ photos: [p0], complaint: 'x', record }));
   }
+});
+
+test('inspection requires a valid evidence strength', async () => {
+  for (const strength of [undefined, 'extreme', 3]) {
+    const evidence = [{ ...goodReply.evidence[0], strength }];
+    await assert.rejects(makeInspect(async () => ({ ...goodReply, evidence }))({ photos: [p0], complaint: 'x', record }));
+  }
+});
+
+test('brief excludes history evidence even when called directly', async () => {
+  let seen;
+  await makeWriteBrief(async req => { seen = req; return goodBrief; })({
+    ...briefInput, evidence: [...briefInput.evidence, { check: 'history', finding: 'Five claims' }]
+  });
+  assert.ok(!JSON.stringify(seen).includes('Five claims'));
 });

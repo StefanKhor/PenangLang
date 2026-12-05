@@ -24,49 +24,55 @@
       "finding": "Buyer reported the item worked on day 2 but reported arrival damage on day 6.",
       "quote": "Buyer (2026-11-27): Received, works fine, thanks; Buyer (2026-12-01): The case lid arrived broken, I want a refund",
       "supports": "seller",
-      "headline": "Buyer confirmed it worked"
+      "headline": "Buyer confirmed it worked",
+      "strength": "strong"
     },
     {
       "check": "chat",
       "finding": "Seller acknowledges packing the batch in a hurry.",
       "quote": "Seller (2026-12-01): Sorry, we packed that batch in a hurry, but you said it was fine",
       "supports": "buyer",
-      "headline": "Seller admits rushed packing"
+      "headline": "Seller admits rushed packing",
+      "strength": "weak"
     },
     {
       "check": "complaint_vs_scan",
       "finding": "The crack is on the lid, matching the complaint.",
       "quote": "",
       "supports": "buyer",
-      "headline": "Crack matches complaint"
+      "headline": "Crack matches complaint",
+      "strength": "moderate"
     },
     {
       "check": "cause",
-      "finding": "Sample inspection shows a crushed corner and a matching dent in the box, consistent with shipping damage.",
+      "finding": "The scan shows a crushed corner and a matching dent in the box, consistent with shipping damage.",
       "quote": "",
       "supports": "buyer",
-      "headline": "Possible shipping damage"
+      "headline": "Possible shipping damage",
+      "strength": "moderate"
     },
     {
       "check": "timeline",
       "finding": "The complaint came 6 days after delivery, within the 7-day return window.",
       "quote": "",
-      "supports": "unclear",
-      "headline": "Within return window"
+      "supports": "buyer",
+      "headline": "Complaint made inside the 7-day return window",
+      "strength": "weak"
     },
     {
       "check": "history",
       "finding": "This is the buyer's fifth damage claim in 30 days; the listing has one complaint in that period. This is context, not proof of fault.",
       "quote": "",
       "supports": "seller",
-      "headline": "Five recent damage claims"
+      "headline": "Five recent damage claims",
+      "strength": "weak"
     }
   ],
   "matchesComplaint": true,
   "recommendation": {
     "decision": "partial_refund",
     "reasons": [
-      "The reported crack matches the sample inspection.",
+      "The reported crack matches the scan.",
       "The chat leaves the timing of the damage uncertain."
     ]
   },
@@ -79,12 +85,11 @@
     "sellerPosition": "The seller notes the buyer initially reported that the item worked and acknowledges hurried packing of the batch.",
     "evidenceForBuyer": [
       "The seller acknowledges hurried packing.",
-      "The sample inspection identifies a crack matching the complaint.",
-      "The sample inspection describes matching corner and box damage."
+      "The scan identifies a crack matching the complaint.",
+      "The scan describes matching corner and box damage."
     ],
     "evidenceForSeller": [
-      "The buyer initially said the item worked.",
-      "The buyer has five damage claims in 30 days; this does not establish fault."
+      "The buyer initially said the item worked."
     ],
     "uncertainties": [
       "When the lid was damaged and whether the damage occurred in shipping.",

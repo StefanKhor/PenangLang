@@ -78,7 +78,8 @@ export async function openaiCallModel({ system, content, schema, schemaName }) {
 
 export function makeWriteBrief(callModel) {
   return async function writeBrief({ item, complaint, record, defects, evidence }) {
-    const content = [{ type: 'text', text: JSON.stringify({ item, complaint, record, defects, evidence }) }];
+    const { history, ...juryRecord } = record;
+    const content = [{ type: 'text', text: JSON.stringify({ item, complaint, record: juryRecord, defects, evidence: evidence.filter(e => e.check !== "history") }) }];
     const out = await callModel({ system: briefPrompt, content, schema: briefSchema, schemaName: 'case_brief' });
     validate(out, briefSchema);
     return out;

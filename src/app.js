@@ -29,6 +29,7 @@ export function createApp({ inspect, writeBrief }) {
     const c = createCase({
       ...sampleOutput,
       complaint: sampleRecord.complaint,
+      order: sampleRecord.order,
       route: routeClaim(sampleOutput),
       sample: true
     });
@@ -59,7 +60,8 @@ export function createApp({ inspect, writeBrief }) {
     if (!sample) {
       const { item, defects, evidence } = inspection;
       try {
-        brief = await writeBrief({ item, complaint, record, defects, evidence });
+        const { history, ...juryRecord } = record;
+        brief = await writeBrief({ item, complaint, record: juryRecord, defects, evidence: evidence.filter(e => e.check !== "history") });
       } catch {
         sample = true;
       }
@@ -68,6 +70,7 @@ export function createApp({ inspect, writeBrief }) {
     const c = createCase({
       ...inspection,
       complaint, photos, viewerUrl,
+      order: record?.order ?? sampleRecord.order,
       brief,
       route: routeClaim(inspection),
       sample

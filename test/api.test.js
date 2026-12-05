@@ -47,6 +47,7 @@ test('sample case opens for voting and hides the AI recommendation', async () =>
   assert.match(id, /^[a-z0-9]{4}$/);
   assert.equal(v.sample, true);
   assert.ok(v.evidence.every(e => typeof e.headline === 'string' && e.headline.trim() && e.headline.trim().split(/\s+/).length <= 8));
+  assert.ok(v.evidence.every(e => ['weak', 'moderate', 'strong'].includes(e.strength)));
   assert.equal(v.route, 'jury');
   assert.equal(v.voting.open, true);
   assert.equal(v.result, null);
@@ -139,7 +140,7 @@ const capture = {
 const liveInspection = {
   item: 'Test item',
   defects: [{ type: 'crack', severity: 'severe', photo: 0, x: 0.42, y: 0.31, confidence: 0.92, description: 'Cracked lid' }],
-  evidence: [{ check: 'chat', headline: 'Conflicting statements', finding: 'Conflicting statements', quote: '', supports: 'seller' }],
+  evidence: [{ check: 'chat', headline: 'Conflicting statements', finding: 'Conflicting statements', quote: '', supports: 'seller', strength: 'moderate' }],
   matchesComplaint: true,
   recommendation: { decision: 'refund_buyer', reasons: ['Test reason'] }
 };
@@ -184,7 +185,8 @@ test('a successful brief is generated separately and the case is not labelled sa
     evidenceForBuyer: [], evidenceForSeller: [], uncertainties: []
   };
   let seen;
-  fakes.inspect = async () => liveInspection;
+  fakes.inspect = async () => ({ ...liveInspection, evidence: [...liveInspection.evidence,
+    { check: 'history', headline: 'Five claims', finding: 'Five claims', quote: '', supports: 'seller', strength: 'weak' }] });
   fakes.writeBrief = async input => { seen = input; return brief; };
   try {
     const body = await post('/api/cases', capture, 201);
@@ -193,6 +195,9 @@ test('a successful brief is generated separately and the case is not labelled sa
     assert.equal(view.sample, false);
     assert.deepEqual(Object.keys(seen).sort(), ['item', 'complaint', 'record', 'defects', 'evidence'].sort());
     assert.equal(seen.item, liveInspection.item);
+    assert.ok(!JSON.stringify(seen).includes('history'));
+    assert.ok(!JSON.stringify(seen).includes('buyerDamageClaimsLast30Days'));
+    assert.ok(!JSON.stringify(seen).includes('listingComplaintsLast30Days'));
   } finally {
     Object.assign(fakes, original);
   }
@@ -214,4 +219,38 @@ test('a failed brief keeps the live inspection and uses the labelled sample brie
   } finally {
     Object.assign(fakes, original);
   }
+});
+
+test('sample timeline supports eligibility with weak strength', async () => {
+  const timeline = (await viewCase(id)).evidence.find(e => e.check === 'timeline');
+  assert.equal(timeline.headline, 'Complaint made inside the 7-day return window');
+  assert.equal(timeline.supports, 'buyer');
+  assert.equal(timeline.strength, 'weak');
+});
+
+test('history is marked hidden and absent from the sample brief', async () => {
+  const v = await viewCase(id);
+  assert.ok(v.evidence.some(e => e.check === 'history'));
+  assert.ok(v.evidence.every(e => e.juryVisible === (e.check !== 'history')));
+  assert.ok(!JSON.stringify(v.brief).includes('five damage claims'));
+});
+
+test('closed voting includes the correct refund and resolution steps', async () => {
+  for (const [choice, refundAmount, steps] of [
+    ['refund_buyer', 189, ['Refund issued to buyer', 'Seller notified with the evidence report', 'Return label sent']],
+    ['partial_refund', 94.5, ['Refund issued to buyer', 'Seller notified with the evidence report']],
+    ['side_with_seller', 0, ['Claim closed', 'Buyer notified with the evidence report']]
+  ]) {
+    const { caseId } = await post('/api/cases/sample', {}, 201);
+    await vote(caseId, 'phone', choice);
+    assert.deepEqual((await close(caseId)).result.outcome, { refundAmount, currency: 'RM', steps });
+  }
+  assert.equal((await close(id)).result.outcome, null);
+});
+
+test('a live case uses its own order price and currency', async () => {
+  const { caseId } = await post('/api/cases', { ...capture, record: { order: { price: 100, currency: 'USD' }, chat: [] } }, 201);
+  await vote(caseId, 'phone', 'partial_refund');
+  assert.equal((await close(caseId)).result.outcome.refundAmount, 50);
+  assert.equal((await viewCase(caseId)).result.outcome.currency, 'USD');
 });
