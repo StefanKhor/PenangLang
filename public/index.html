@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claim jury</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="landing">
+  <main class="panel welcome">
+    <p class="eyebrow">Claim review</p>
+    <h1>Human jury</h1>
+    <p>Review the evidence and decide together.</p>
+    <button id="load">Load sample claim</button>
+    <p id="error" role="alert"></p>
+  </main>
+  <script>
+    const button = document.querySelector('#load');
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      document.querySelector('#error').textContent = '';
+      try {
+        const response = await fetch('/api/cases/sample', { method: 'POST' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not load claim');
+        location.href = data.caseUrl;
+      } catch (error) {
+        document.querySelector('#error').textContent = error.message;
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

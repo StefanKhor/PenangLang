@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Case review · Human jury</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="board">
+    <p id="sample" class="banner" hidden>Sample data</p>
+    <header><p class="eyebrow">Claim review</p><h1 id="item">Loading case…</h1><p id="complaint"></p></header>
+    <p id="error" role="alert"></p>
+    <div id="content" hidden>
+      <section class="panel"><h2>Photos</h2><div id="photos" class="photos"></div></section>
+      <section class="panel"><h2>Evidence board</h2><div id="evidence"></div></section>
+      <section class="panel"><h2>Case brief</h2><div id="brief" class="brief"></div></section>
+      <section class="panel" aria-labelledby="jury-heading">
+        <h2 id="jury-heading">Jury</h2>
+        <p id="automatic" class="decision" hidden></p>
+        <div id="jury" hidden>
+          <div class="jury-layout">
+            <div id="join"><img id="qr" class="qr" alt="QR code to join the jury"><a id="vote-link">Open vote page</a></div>
+            <div class="tallies"><h3 id="total" class="vote-total"></h3><div id="groups" class="groups"></div></div>
+          </div>
+          <div id="controls">
+            <button id="close">Close voting</button>
+            <details><summary>Show of hands</summary>
+              <form id="manual"><div id="manual-fields" class="manual-fields"></div><button>Close voting</button></form>
+            </details>
+          </div>
+          <div id="result" class="result" hidden>
+            <p class="eyebrow">Jury decision</p><h2 id="decision" class="decision"></h2>
+            <p id="consensus"></p>
+            <button id="reveal">Reveal AI recommendation</button>
+            <div id="ai" hidden></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script>
+    const id = location.pathname.split('/').filter(Boolean).pop();
+    const api = '/api/cases/' + encodeURIComponent(id);
+    const labels = { refund_buyer: 'Refund buyer', side_with_seller: 'Side with seller', partial_refund: 'Partial refund' };
+    const checks = { chat: 'Chat', complaint_vs_scan: 'Scan', cause: 'Cause', timeline: 'Timeline', history: 'History' };
+    const supports = { buyer: 'Supports buyer', seller: 'Supports seller', unclear: 'Unclear' };
+    const $ = id => document.getElementById(id);
+    function el(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text != null) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+    function list(items) {
+      const ul = el('ul');
+      for (const item of items) ul.append(el('li', item));
+      return ul;
+    }
+    function section(title, content) {
+      const block = el('div', null, 'brief-section');
+      block.append(el('h3', title), Array.isArray(content) ? list(content) : el('p', content));
+      return block;
+    }
+    function renderBrief(b) {
+      const both = section('Evidence for each side', []);
+      both.lastElementChild.remove();
+      both.append(el('h4', 'Buyer'), list(b.evidenceForBuyer), el('h4', 'Seller'), list(b.evidenceForSeller));
+      $('brief').replaceChildren(section('Agreed facts', b.agreedFacts), section("Buyer's position", b.buyerPosition),
+        section("Seller's position", b.sellerPosition), both, section('Uncertainties', b.uncertainties));
+    }
+    function renderPhotos(c) {
+      const target = $('photos');
+      if (c.viewerUrl) {
+        const frame = el('iframe');
+        frame.title = 'Case viewer';
+        frame.src = c.viewerUrl;
+        target.append(frame);
+        return;
+      }
+      if (!c.photos.length) target.append(el('p', 'No photos available', 'empty'));
+      c.photos.forEach((photo, index) => {
+        const figure = el('figure'), imageBox = el('div', null, 'image-box'), img = el('img');
+        img.src = photo.dataUrl;
+        img.alt = photo.side + ' view';
+        imageBox.append(img);
+        for (const defect of c.defects.filter(d => d.photo === index)) {
+          const dot = el('span', null, 'dot ' + defect.severity);
+          dot.style.left = defect.x * 100 + '%';
+          dot.style.top = defect.y * 100 + '%';
+          dot.title = defect.description;
+          dot.setAttribute('aria-label', defect.description);
+          imageBox.append(dot);
+        }
+        const caption = el('figcaption', photo.side + ' ');
+        caption.append(el('span', photo.source === 'captured' ? 'Captured in app' : 'Uploaded', 'tag'));
+        figure.append(imageBox, caption);
+        target.append(figure);
+      });
+    }
+    let initialized = false, current, busy = false, revealed = false;
+    function render(c) {
+      current = c;
+      if (!initialized) {
+        $('sample').hidden = !c.sample;
+        $('item').textContent = c.item;
+        $('complaint').textContent = c.complaint;
+        renderPhotos(c);
+        renderBrief(c.brief);
+        for (const evidence of c.evidence) {
+          const row = el('div', null, 'evidence-row');
+          const finding = el('div', evidence.finding);
+          if (evidence.quote) finding.append(el('blockquote', evidence.quote));
+          row.append(el('strong', checks[evidence.check]), finding, el('span', supports[evidence.supports], 'tag ' + evidence.supports));
+          $('evidence').append(row);
+        }
+        $('content').hidden = false;
+        initialized = true;
+      }
+      if (c.route !== 'jury') {
+        $('automatic').hidden = false;
+        $('automatic').textContent = 'Decided automatically: ' + (c.route === 'approve' ? 'refund approved' : 'claim rejected');
+        return;
+      }
+      $('jury').hidden = false;
+      if (!$('qr').getAttribute('src')) {
+        $('qr').src = api + '/qr';
+        $('vote-link').href = '/vote/' + encodeURIComponent(id);
+      }
+      $('total').textContent = 'Votes: ' + c.voting.total;
+      $('groups').replaceChildren(...['buyer', 'seller'].map(role => {
+        const group = c.voting.byRole[role];
+        const column = el('div', null, 'group');
+        column.append(el('h3', (role === 'buyer' ? 'Buyers' : 'Sellers') + ' (' + group.total + ')'));
+        for (const [choice, label] of Object.entries(labels)) {
+          const count = group.counts[choice];
+          const row = el('div', null, 'bar-row');
+          const title = el('div', null, 'bar-label');
+          title.append(el('span', label), el('strong', count));
+          const track = el('div', null, 'bar-track'), fill = el('div', null, 'bar-fill ' + choice);
+          fill.style.width = (group.total ? count / group.total * 100 : 0) + '%';
+          track.append(fill);
+          row.append(title, track);
+          column.append(row);
+        }
+        return column;
+      }));
+      $('controls').hidden = !c.voting.open;
+      $('join').hidden = !c.voting.open;
+      if (!c.voting.open && c.result) {
+        $('result').hidden = false;
+        const r = c.result;
+        $('decision').textContent = labels[r.juryDecision] || 'No votes were cast';
+        $('consensus').textContent = r.consensus === 'agree' ? 'Buyers and sellers agree' :
+          r.consensus === 'split' ? 'Split: buyers chose ' + labels[r.buyerDecision] + ', sellers chose ' + labels[r.sellerDecision] : '';
+        if (revealed) {
+          $('ai').hidden = false;
+          $('reveal').hidden = true;
+          $('ai').replaceChildren(el('h3', 'AI recommendation'), el('p', labels[r.aiRecommendation.decision], 'decision'),
+            list(r.aiRecommendation.reasons));
+          if (r.juryDecision) $('ai').append(el('strong', r.agree ? 'Jury and AI agree' : 'Jury overruled the AI'));
+        }
+      }
+    }
+    async function request(path = '', body) {
+      const response = await fetch(api + path, body === undefined ? { cache: 'no-store' } :
+        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+    async function poll() {
+      try {
+        if (!busy) {
+          const c = await request();
+          if (!busy && !(current && !current.voting.open && c.voting.open)) render(c);
+          $('error').textContent = '';
+        }
+      }
+      catch (error) { $('error').textContent = error.message; }
+      finally { setTimeout(poll, 1000); }
+    }
+    async function close(body) {
+      if (busy) return;
+      busy = true;
+      $('controls').querySelectorAll('button').forEach(button => button.disabled = true);
+      try { render(await request('/close', body)); $('error').textContent = ''; }
+      catch (error) { $('error').textContent = error.message; }
+      finally { busy = false; $('controls').querySelectorAll('button').forEach(button => button.disabled = false); }
+    }
+    for (const [choice, label] of Object.entries(labels)) {
+      const field = el('label', label), input = el('input');
+      Object.assign(input, { type: 'number', name: choice, min: 0, step: 1, value: 0, required: true });
+      field.append(input); $('manual-fields').append(field);
+    }
+    $('close').onclick = () => close({});
+    $('manual').onsubmit = event => {
+      event.preventDefault();
+      close({ manualCounts: Object.fromEntries([...new FormData(event.target)].map(([key, value]) => [key, Number(value)])) });
+    };
+    $('reveal').onclick = () => { revealed = true; render(current); };
+    poll();
+  </script>
+</body>
+</html>
