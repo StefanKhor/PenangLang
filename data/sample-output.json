@@ -1,0 +1,82 @@
+{
+  "item": "Wireless earbuds with charging case",
+  "photos": [],
+  "defects": [
+    {
+      "type": "crack",
+      "severity": "severe",
+      "photo": 0,
+      "x": 0.42,
+      "y": 0.31,
+      "confidence": 0.92,
+      "description": "Severe crack on the charging case lid."
+    }
+  ],
+  "evidence": [
+    {
+      "check": "chat",
+      "finding": "Buyer reported the item worked on day 2 but reported arrival damage on day 6.",
+      "quote": "Buyer (2026-11-27): Received, works fine, thanks; Buyer (2026-12-01): The case lid arrived broken, I want a refund",
+      "supports": "seller"
+    },
+    {
+      "check": "chat",
+      "finding": "Seller acknowledges packing the batch in a hurry.",
+      "quote": "Seller (2026-12-01): Sorry, we packed that batch in a hurry, but you said it was fine",
+      "supports": "buyer"
+    },
+    {
+      "check": "complaint_vs_scan",
+      "finding": "The crack is on the lid, matching the complaint.",
+      "quote": "",
+      "supports": "buyer"
+    },
+    {
+      "check": "cause",
+      "finding": "Sample inspection shows a crushed corner and a matching dent in the box, consistent with shipping damage.",
+      "quote": "",
+      "supports": "buyer"
+    },
+    {
+      "check": "timeline",
+      "finding": "The complaint came 6 days after delivery, within the 7-day return window.",
+      "quote": "",
+      "supports": "unclear"
+    },
+    {
+      "check": "history",
+      "finding": "This is the buyer's fifth damage claim in 30 days; the listing has one complaint in that period. This is context, not proof of fault.",
+      "quote": "",
+      "supports": "seller"
+    }
+  ],
+  "matchesComplaint": true,
+  "recommendation": {
+    "decision": "partial_refund",
+    "reasons": [
+      "The reported crack matches the sample inspection.",
+      "The chat leaves the timing of the damage uncertain."
+    ]
+  },
+  "brief": {
+    "agreedFacts": [
+      "The order was delivered on 2026-11-25 with a 7-day return window.",
+      "The buyer requested a refund on 2026-12-01."
+    ],
+    "buyerPosition": "The buyer says the lid arrived broken and that the item was only properly opened on December 1.",
+    "sellerPosition": "The seller notes the buyer initially reported that the item worked and acknowledges hurried packing of the batch.",
+    "evidenceForBuyer": [
+      "The seller acknowledges hurried packing.",
+      "The sample inspection identifies a crack matching the complaint.",
+      "The sample inspection describes matching corner and box damage."
+    ],
+    "evidenceForSeller": [
+      "The buyer initially said the item worked.",
+      "The buyer has five damage claims in 30 days; this does not establish fault."
+    ],
+    "uncertainties": [
+      "When the lid was damaged and whether the damage occurred in shipping.",
+      "Why the complaint was made six days after delivery, although it was within the return window."
+    ]
+  }
+}
