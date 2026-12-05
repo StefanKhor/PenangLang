@@ -35,25 +35,25 @@ function useClaim(id:string) {
 function navigate(path:string){history.pushState({},'',path);window.dispatchEvent(new PopStateEvent('popstate'));window.scrollTo(0,0)}
 function Logo(){return <a href="/" className="logo" onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();navigate('/')}}}><span className="logo-mark"><Scale size={22}/></span> Fair Refund<span className="logo-dot">.</span></a>}
 function Avatar({role,large=false,index=0}:{role:Role;large?:boolean;index?:number}) {
-  const buyer=role==='buyer', color=buyer?'#208565':'#7954b5', pale=buyer?'#d5f0e5':'#e9dff9', skin=['#f1c7a4','#b97c57','#e3b18f'][index%3]
-  return <svg className={large?'avatar-large':'avatar'} viewBox="0 0 100 100" role="img" aria-label={buyer?'Buyer juror':'Seller juror'}><rect x="2" y="2" width="96" height="96" rx="29" fill={pale}/><circle cx="50" cy="36" r="19" fill={skin}/><path d={index%2?'M31 32 Q29 9 50 12 Q74 12 69 34 L60 25 35 31Z':'M31 33 Q26 10 49 12 Q72 12 70 33 Q56 31 44 23Z'} fill="#243747"/><path d="M18 83 Q19 57 42 56 L50 66 58 56 Q81 57 82 83 Z" fill={color}/><circle cx="43" cy="37" r="1.7" fill="#243747"/><circle cx="57" cy="37" r="1.7" fill="#243747"/><path d="M44 44 Q50 49 56 44" fill="none" stroke="#805a47" strokeWidth="2" strokeLinecap="round"/><rect x="64" y="71" width="24" height="24" rx="8" fill="white"/>{buyer?<path d="M70 80h12l-1 9h-10z M73 80v-2a3 3 0 0 1 6 0v2" fill="none" stroke={color} strokeWidth="1.8"/>:<path d="M69 81h14l-2-5H71z M71 82v7h10v-7 M75 89v-5h3v5" fill="none" stroke={color} strokeWidth="1.8"/>}</svg>
+  const buyer=role==='buyer', color=buyer?'var(--buyer)':'var(--seller)', pale=buyer?'var(--buyer-tint)':'var(--seller-tint)', skin=['var(--art-skin-light)','var(--art-skin-deep)','var(--art-skin-medium)'][index%3]
+  return <svg className={large?'avatar-large':'avatar'} viewBox="0 0 100 100" role="img" aria-label={buyer?'Buyer juror':'Seller juror'}><rect x="2" y="2" width="96" height="96" rx="29" fill={pale}/><circle cx="50" cy="36" r="19" fill={skin}/><path d={index%2?'M31 32 Q29 9 50 12 Q74 12 69 34 L60 25 35 31Z':'M31 33 Q26 10 49 12 Q72 12 70 33 Q56 31 44 23Z'} fill="var(--ink)"/><path d="M18 83 Q19 57 42 56 L50 66 58 56 Q81 57 82 83 Z" fill={color}/><circle cx="43" cy="37" r="1.7" fill="var(--ink)"/><circle cx="57" cy="37" r="1.7" fill="var(--ink)"/><path d="M44 44 Q50 49 56 44" fill="none" stroke="var(--art-smile)" strokeWidth="2" strokeLinecap="round"/><rect x="64" y="71" width="24" height="24" rx="8" fill="white"/>{buyer?<path d="M70 80h12l-1 9h-10z M73 80v-2a3 3 0 0 1 6 0v2" fill="none" stroke={color} strokeWidth="1.8"/>:<path d="M69 81h14l-2-5H71z M71 82v7h10v-7 M75 89v-5h3v5" fill="none" stroke={color} strokeWidth="1.8"/>}</svg>
 }
 function Balance({buyer,seller,unclear,hero=false}:{buyer:number;seller:number;unclear:number;hero?:boolean}) {
   const target=Math.max(-12,Math.min(12,(seller-buyer)*5))
   const [tilt,setTilt]=useState(0)
   useEffect(()=>{const timer=setTimeout(()=>setTilt(target),130);return()=>clearTimeout(timer)},[target])
   return <div className={cn('balance',hero&&'balance-hero')}><svg viewBox="0 0 620 280" role="img" aria-label={hero?'Balanced buyer and seller illustration':buyer+' buyer, '+seller+' seller, '+unclear+' unclear evidence items'}>
-    <defs><pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#c7d9da"/></pattern></defs>
-    <rect x="32" y="12" width="556" height="244" rx="42" fill="#edf5f4"/><rect x="32" y="12" width="556" height="244" rx="42" fill="url(#dots)" opacity=".6"/>
-    <ellipse cx="310" cy="249" rx="189" ry="12" fill="#d6e6e4"/>
-    <path d="M310 77 L310 221" stroke="#315d63" strokeWidth="13" strokeLinecap="round"/><path d="M254 235 Q259 216 280 216 H340 Q361 216 366 235Z" fill="#315d63"/>
+    <defs><pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="var(--border)"/></pattern></defs>
+    <rect x="32" y="12" width="556" height="244" rx="8" fill="var(--tint)"/><rect x="32" y="12" width="556" height="244" rx="8" fill="url(#dots)" opacity=".6"/>
+    <ellipse cx="310" cy="249" rx="189" ry="12" fill="var(--tint-warm)"/>
+    <path d="M310 77 L310 221" stroke="var(--ink)" strokeWidth="13" strokeLinecap="round"/><path d="M254 235 Q259 216 280 216 H340 Q361 216 366 235Z" fill="var(--ink)"/>
     <g style={{transform:'rotate('+tilt+'deg)',transformOrigin:'310px 78px',transition:'transform 1.1s cubic-bezier(.2,.8,.2,1)'}}>
-      <path d="M141 78 Q310 64 479 78" stroke="#315d63" strokeWidth="12" fill="none" strokeLinecap="round"/>
-      {[{x:145,n:buyer,color:'#208565',light:'#d1eddf',label:'Buyer'},{x:475,n:seller,color:'#7954b5',light:'#e5dbf9',label:'Seller'}].map(p=><g key={p.label} transform={'translate('+p.x+' 78)'}><g style={{transform:'rotate('+(-tilt)+'deg)',transformOrigin:'0 0',transition:'transform 1.1s cubic-bezier(.2,.8,.2,1)'}}><path d="M0 0 L-64 108 M0 0 L64 108" stroke={p.color} strokeWidth="3" strokeLinecap="round"/><path d="M-76 107 H76 Q68 149 0 149 Q-68 149 -76 107Z" fill={p.color}/><rect x="-47" y="46" width="94" height="67" rx="17" fill={p.light}/><text y="91" textAnchor="middle" fontWeight="800" fontSize="40" fill={p.color}>{hero?'✓':p.n}</text><text y="135" textAnchor="middle" fill="white" fontSize="19" fontWeight="800">{p.label}</text></g></g>)}
+      <path d="M141 78 Q310 64 479 78" stroke="var(--ink)" strokeWidth="12" fill="none" strokeLinecap="round"/>
+      {[{x:145,n:buyer,color:'var(--buyer)',ink:'var(--buyer-ink)',light:'var(--buyer-tint)',label:'Buyer'},{x:475,n:seller,color:'var(--seller)',ink:'var(--seller-ink)',light:'var(--seller-tint)',label:'Seller'}].map(p=><g key={p.label} transform={'translate('+p.x+' 78)'}><g style={{transform:'rotate('+(-tilt)+'deg)',transformOrigin:'0 0',transition:'transform 1.1s cubic-bezier(.2,.8,.2,1)'}}><path d="M0 0 L-64 108 M0 0 L64 108" stroke={p.color} strokeWidth="3" strokeLinecap="round"/><path d="M-76 107 H76 Q68 149 0 149 Q-68 149 -76 107Z" fill={p.color}/><rect x="-47" y="46" width="94" height="67" rx="8" fill={p.light}/><text y="91" textAnchor="middle" fontWeight="800" fontSize="40" fill={p.ink}>{hero?'✓':p.n}</text><text y="135" textAnchor="middle" fill="var(--ink)" fontSize="19" fontWeight="800">{p.label}</text></g></g>)}
     </g>
-    <circle cx="310" cy="78" r="14" fill="#fff" stroke="#315d63" strokeWidth="6"/>
-    {!hero&&<g><rect x="258" y="149" width="104" height="47" rx="15" fill="#fff" stroke="#cbd5d9"/><text x="310" y="169" fontSize="20" fontWeight="800" textAnchor="middle" fill="#536370">{unclear}</text><text x="310" y="185" fontSize="12" fontWeight="700" textAnchor="middle" fill="#536370">Unclear</text></g>}
-    {hero&&<g fill="#176b72"><path d="M78 38 l5 10 11 5-11 5-5 10-5-10-11-5 11-5Z"/><path d="M538 30 l4 8 8 4-8 4-4 8-4-8-8-4 8-4Z"/></g>}
+    <circle cx="310" cy="78" r="14" fill="var(--surface)" stroke="var(--ink)" strokeWidth="6"/>
+    {!hero&&<g><rect x="258" y="149" width="104" height="47" rx="8" fill="var(--surface)" stroke="var(--border)"/><text x="310" y="169" fontSize="20" fontWeight="800" textAnchor="middle" fill="var(--muted)">{unclear}</text><text x="310" y="185" fontSize="12" fontWeight="700" textAnchor="middle" fill="var(--muted)">Unclear</text></g>}
+    {hero&&<g fill="var(--primary)"><path d="M78 38 l5 10 11 5-11 5-5 10-5-10-11-5 11-5Z"/><path d="M538 30 l4 8 8 4-8 4-4 8-4-8-8-4 8-4Z"/></g>}
   </svg></div>
 }
 function stageTitle(n:number,title:string,Icon:typeof ScanLine){return <div className="stage-title"><div className="number">{n}</div><div><h2>{title}</h2></div><Icon className="stage-icon" size={27}/></div>}
@@ -70,14 +70,14 @@ function Defects({defects}:{defects:Defect[]}){return <div className="defects">{
 function EvidenceCards({items,phone=false}:{items:Evidence[];phone?:boolean}) {
   const unique=items.filter((e,i)=>items.findIndex(item=>item.check===e.check)===i)
   const shown=phone?[...unique,...items.filter(e=>!unique.includes(e))].slice(0,5):items
-  return <div className="evidence-grid">{shown.map((e,i)=>{const [Icon,name]=checkMeta[e.check]||[CircleHelp,'Evidence'];return <Dialog key={i}><DialogTrigger asChild><button className={'evidence-card '+e.supports}><div className="evidence-top"><span className="check-icon"><Icon size={21}/></span><span>{name}</span><ArrowUpRight size={17} className="evidence-arrow"/></div><strong>{e.headline||e.finding.split(/\s+/).slice(0,8).join(' ')}</strong><Badge variant={e.supports==='unclear'?'default':e.supports}>{supportLabels[e.supports]}</Badge></button></DialogTrigger><DialogContent><div className="dialog-icon"><Icon size={25}/></div><Badge variant={e.supports==='unclear'?'default':e.supports}>{supportLabels[e.supports]}</Badge><DialogTitle className="text-2xl font-extrabold mt-3">{e.headline||name}</DialogTitle><DialogDescription className="text-slate-600 text-lg mt-3">{e.finding}</DialogDescription>{e.quote&&<blockquote className="quote-detail">“{e.quote}”</blockquote>}</DialogContent></Dialog>})}</div>
+  return <div className="evidence-grid">{shown.map((e,i)=>{const [Icon,name]=checkMeta[e.check]||[CircleHelp,'Evidence'];return <Dialog key={i}><DialogTrigger asChild><button className={'evidence-card '+e.supports}><div className="evidence-top"><span className="check-icon"><Icon size={21}/></span><span>{name}</span><ArrowUpRight size={17} className="evidence-arrow"/></div><strong>{e.headline||e.finding.split(/\s+/).slice(0,8).join(' ')}</strong><Badge variant={e.supports==='unclear'?'default':e.supports}>{supportLabels[e.supports]}</Badge></button></DialogTrigger><DialogContent><div className="dialog-icon"><Icon size={25}/></div><Badge variant={e.supports==='unclear'?'default':e.supports}>{supportLabels[e.supports]}</Badge><DialogTitle className="text-2xl font-extrabold mt-3">{e.headline||name}</DialogTitle><DialogDescription className="text-muted text-lg mt-3">{e.finding}</DialogDescription>{e.quote&&<blockquote className="quote-detail">“{e.quote}”</blockquote>}</DialogContent></Dialog>})}</div>
 }
 function BriefPanel({brief:b,expanded=false}:{brief:Brief;expanded?:boolean}) {
   const list=(items:string[])=><ul className="list-disc pl-5 space-y-1">{items.map((s,i)=><li key={i}>{s}</li>)}</ul>
   return <Card className="brief-card"><Accordion type="single" collapsible defaultValue={expanded?'brief':undefined}><AccordionItem value="brief"><AccordionTrigger><span className="flex items-center gap-3"><Scale size={21} className="text-accent"/> Neutral case brief</span></AccordionTrigger><AccordionContent><div className="brief-grid"><div><h4>Agreed facts</h4>{list(b.agreedFacts)}</div><div><h4>Uncertainties</h4>{list(b.uncertainties)}</div><div><h4>Buyer’s position</h4><p>{b.buyerPosition}</p></div><div><h4>Seller’s position</h4><p>{b.sellerPosition}</p></div><div className="brief-evidence"><h4>Evidence for each side</h4><div className="brief-grid"><div><Badge variant="buyer">Buyer</Badge>{list(b.evidenceForBuyer)}</div><div><Badge variant="seller">Seller</Badge>{list(b.evidenceForSeller)}</div></div></div></div></AccordionContent></AccordionItem></Accordion></Card>
 }
 function VoteGroup({role,tally}:{role:Role;tally:Tally}) {
-  return <Card className={'vote-group '+role}><div className="group-title"><div className="flex items-center gap-2">{role==='buyer'?<ShoppingBag size={20}/>:<Store size={20}/>}<h3>{role==='buyer'?'Buyers':'Sellers'}</h3></div><strong>{tally.total}</strong></div><div className="avatars">{Array.from({length:Math.min(tally.total,10)},(_,i)=><Avatar key={i} role={role} index={i}/>)}{tally.total>10&&<span>+{tally.total-10}</span>}{!tally.total&&<span className="waiting">Waiting for votes…</span>}</div>{choices.map(c=><div className="bar-row" key={c}><div><span>{labels[c]}</span><b>{tally.counts[c]}</b></div><Progress value={tally.total?tally.counts[c]/tally.total*100:0} indicatorClassName={role==='buyer'?'bg-emerald-600':'bg-violet-600'}/></div>)}</Card>
+  return <Card className={'vote-group '+role}><div className="group-title"><div className="flex items-center gap-2">{role==='buyer'?<ShoppingBag size={20}/>:<Store size={20}/>}<h3>{role==='buyer'?'Buyers':'Sellers'}</h3></div><strong>{tally.total}</strong></div><div className="avatars">{Array.from({length:Math.min(tally.total,10)},(_,i)=><Avatar key={i} role={role} index={i}/>)}{tally.total>10&&<span>+{tally.total-10}</span>}{!tally.total&&<span className="waiting">Waiting for votes…</span>}</div>{choices.map(c=><div className="bar-row" key={c}><div><span>{labels[c]}</span><b>{tally.counts[c]}</b></div><Progress value={tally.total?tally.counts[c]/tally.total*100:0} indicatorClassName={role==='buyer'?'bg-buyer':'bg-seller'}/></div>)}</Card>
 }
 function Verdict({result:r}:{result:Result}) {
   const [revealed,setRevealed]=useState(false)
@@ -86,7 +86,7 @@ function Verdict({result:r}:{result:Result}) {
 function Jury({claim:c,onClose,busy}:{claim:Claim;onClose:(counts?:Counts)=>void;busy:boolean}) {
   const [manual,setManual]=useState<Counts>({refund_buyer:0,side_with_seller:0,partial_refund:0})
   if(c.route!=='jury')return <div className="verdict"><div><span className="eyebrow">Decided automatically</span><h2>{c.route==='approve'?'Refund approved':'Claim rejected'}</h2></div><CheckCircle2 size={60}/></div>
-  return <>{!c.voting.open&&c.result&&<Verdict result={c.result}/>}<div className={cn('jury-grid',!c.voting.open&&'closed')} >{c.voting.open&&<Card className="qr-card"><span className="live-label"><span/> VOTING OPEN</span><h3>Scan to join the jury</h3><img src={base(c.id)+'/qr'} alt="QR code to join the jury"/><a className="text-accent font-bold flex items-center gap-1 text-sm" href={'/vote/'+c.id} target="_blank" rel="noreferrer">Open vote page <ArrowUpRight size={15}/></a><div className="qr-id">CASE {c.id.toUpperCase()}</div></Card>}<div className="tallies"><div className="tally-head"><div><h3><span>{c.voting.total}</span> {c.voting.total===1?'vote':'votes'} cast</h3><p>{c.voting.open?'Live jury votes':'Final jury votes'}</p></div>{c.voting.open&&<span className="live-label"><span/> LIVE</span>}</div><div className="groups"><VoteGroup role="buyer" tally={c.voting.byRole.buyer}/><VoteGroup role="seller" tally={c.voting.byRole.seller}/></div>{c.voting.open&&<div className="jury-actions"><Dialog><DialogTrigger asChild><Button variant="ghost"><Hand size={17}/> Show of hands</Button></DialogTrigger><DialogContent><DialogTitle className="text-2xl font-bold">Show of hands</DialogTitle><DialogDescription className="mt-2 text-slate-600">Enter the room's totals. These replace phone votes.</DialogDescription><form className="manual-form" onSubmit={e=>{e.preventDefault();onClose(manual)}}>{choices.map(ch=><label key={ch}>{labels[ch]}<input type="number" min="0" step="1" required value={manual[ch]} onChange={e=>setManual({...manual,[ch]:Number(e.target.value)})}/></label>)}<Button type="submit" disabled={busy}>Close voting</Button></form></DialogContent></Dialog><Button size="lg" disabled={busy} onClick={()=>onClose()}><LockKeyhole size={19}/> Close voting</Button></div>}</div></div></>
+  return <>{!c.voting.open&&c.result&&<Verdict result={c.result}/>}<div className={cn('jury-grid',!c.voting.open&&'closed')} >{c.voting.open&&<Card className="qr-card"><span className="live-label"><span/> VOTING OPEN</span><h3>Scan to join the jury</h3><img src={base(c.id)+'/qr'} alt="QR code to join the jury"/><a className="text-accent font-bold flex items-center gap-1 text-sm" href={'/vote/'+c.id} target="_blank" rel="noreferrer">Open vote page <ArrowUpRight size={15}/></a><div className="qr-id">CASE {c.id.toUpperCase()}</div></Card>}<div className="tallies"><div className="tally-head"><div><h3><span>{c.voting.total}</span> {c.voting.total===1?'vote':'votes'} cast</h3><p>{c.voting.open?'Live jury votes':'Final jury votes'}</p></div>{c.voting.open&&<span className="live-label"><span/> LIVE</span>}</div><div className="groups"><VoteGroup role="buyer" tally={c.voting.byRole.buyer}/><VoteGroup role="seller" tally={c.voting.byRole.seller}/></div>{c.voting.open&&<div className="jury-actions"><Dialog><DialogTrigger asChild><Button variant="ghost"><Hand size={17}/> Show of hands</Button></DialogTrigger><DialogContent><DialogTitle className="text-2xl font-bold">Show of hands</DialogTitle><DialogDescription className="mt-2 text-muted">Enter the room's totals. These replace phone votes.</DialogDescription><form className="manual-form" onSubmit={e=>{e.preventDefault();onClose(manual)}}>{choices.map(ch=><label key={ch}>{labels[ch]}<input type="number" min="0" step="1" required value={manual[ch]} onChange={e=>setManual({...manual,[ch]:Number(e.target.value)})}/></label>)}<Button type="submit" disabled={busy}>Close voting</Button></form></DialogContent></Dialog><Button size="lg" disabled={busy} onClick={()=>onClose()}><LockKeyhole size={19}/> Close voting</Button></div>}</div></div></>
 }
 function Loading({error}:{error:string}){return <div className="loading"><Logo/><Card className="p-8 mt-6">{error?<><AlertCircle/> <h2>{error}</h2><a href="/" className="text-accent underline">Return home</a></>:<><div className="spinner"/><p>Loading claim…</p></>}</Card></div>}
 function Host({id}:{id:string}) {
@@ -104,30 +104,30 @@ function short(text:string,limit:number){
 }
 function ParcelArt(){
   return <svg viewBox="0 0 260 210" className="parcel-art" aria-hidden="true">
-    <circle cx="130" cy="102" r="89" fill="#dcece7"/>
-    <ellipse cx="130" cy="179" rx="77" ry="12" fill="#bcd5ce"/>
-    <path d="M56 68 130 39 204 68 130 99Z" fill="#e9c594"/>
-    <path d="M56 68 130 99 130 174 56 143Z" fill="#d2a06c"/>
-    <path d="M130 99 204 68 204 143 130 174Z" fill="#b98350"/>
-    <path d="M99 51 173 81 156 88 82 58Z" fill="#fff0cf"/>
-    <path d="M156 88 173 81 173 110 156 117Z" fill="#f6dfb6"/>
-    <path d="m145 137 39-16v17l-39 16z" fill="#fff0cf"/>
-    <path d="m153 140 23-10m-23 16 13-6" stroke="#aa784f" strokeWidth="2" strokeLinecap="round"/>
-    <path d="M37 96v15m-7-7h14M223 44v16m-8-8h16" stroke="#6ba89a" strokeWidth="3" strokeLinecap="round"/>
+    <circle cx="130" cy="102" r="89" fill="var(--tint)"/>
+    <ellipse cx="130" cy="179" rx="77" ry="12" fill="var(--tint-warm)"/>
+    <path d="M56 68 130 39 204 68 130 99Z" fill="var(--parcel-top)"/>
+    <path d="M56 68 130 99 130 174 56 143Z" fill="var(--parcel-left)"/>
+    <path d="M130 99 204 68 204 143 130 174Z" fill="var(--parcel-right)"/>
+    <path d="M99 51 173 81 156 88 82 58Z" fill="var(--parcel-tape)"/>
+    <path d="M156 88 173 81 173 110 156 117Z" fill="var(--parcel-fold)"/>
+    <path d="m145 137 39-16v17l-39 16z" fill="var(--parcel-tape)"/>
+    <path d="m153 140 23-10m-23 16 13-6" stroke="var(--parcel-detail)" strokeWidth="2" strokeLinecap="round"/>
+    <path d="M37 96v15m-7-7h14M223 44v16m-8-8h16" stroke="var(--gradient-start)" strokeWidth="3" strokeLinecap="round"/>
   </svg>
 }
 function BallotArt({closed}:{closed:boolean}){
   return <svg className="ballot-art" viewBox="0 0 280 260" aria-hidden="true">
-    <circle cx="140" cy="124" r="108" fill="#d9eee6"/>
-    <ellipse cx="140" cy="228" rx="99" ry="12" fill="#b9d8ce"/>
-    <path d="M55 129 85 99h110l30 30v83a12 12 0 0 1-12 12H67a12 12 0 0 1-12-12Z" fill="#176b62"/>
-    <path d="M55 129 85 99h110l30 30Z" fill="#77b9a1"/>
-    <rect x="99" y="112" width="82" height="8" rx="4" fill="#134c48"/>
-    {!closed&&<g className="ballot-paper" transform="rotate(-12 140 84)"><rect x="103" y="28" width="74" height="98" rx="9" fill="white" stroke="#b9d8ce" strokeWidth="2"/><circle cx="140" cy="72" r="22" fill="#d9eee6"/><path d="m129 72 8 8 15-17" fill="none" stroke="#208565" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/></g>}
-    <rect x="55" y="129" width="170" height="95" rx="12" fill="#208565"/>
-    <circle cx="140" cy="176" r="24" fill="#e2f4ec"/>
-    {closed?<g fill="none" stroke="#176b62" strokeWidth="4"><rect x="130" y="173" width="20" height="14" rx="3"/><path d="M134 173v-5a6 6 0 0 1 12 0v5"/></g>:<path d="m128 176 8 8 16-18" fill="none" stroke="#176b62" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>}
-    <g stroke="#71ad9a" strokeWidth="3" strokeLinecap="round"><path d="M38 51v18m-9-9h18M232 75v16m-8-8h16M218 20v12m-6-6h12"/></g>
+    <circle cx="140" cy="124" r="108" fill="var(--tint)"/>
+    <ellipse cx="140" cy="228" rx="99" ry="12" fill="var(--tint-warm)"/>
+    <path d="M55 129 85 99h110l30 30v83a12 12 0 0 1-12 12H67a12 12 0 0 1-12-12Z" fill="var(--primary)"/>
+    <path d="M55 129 85 99h110l30 30Z" fill="var(--gradient-end)"/>
+    <rect x="99" y="112" width="82" height="8" rx="4" fill="var(--primary-hover)"/>
+    {!closed&&<g className="ballot-paper" transform="rotate(-12 140 84)"><rect x="103" y="28" width="74" height="98" rx="9" fill="white" stroke="var(--tint-warm)" strokeWidth="2"/><circle cx="140" cy="72" r="22" fill="var(--tint)"/><path d="m129 72 8 8 15-17" fill="none" stroke="var(--primary)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/></g>}
+    <rect x="55" y="129" width="170" height="95" rx="12" fill="var(--primary)"/>
+    <circle cx="140" cy="176" r="24" fill="var(--tint)"/>
+    {closed?<g fill="none" stroke="var(--primary)" strokeWidth="4"><rect x="130" y="173" width="20" height="14" rx="3"/><path d="M134 173v-5a6 6 0 0 1 12 0v5"/></g>:<path d="m128 176 8 8 16-18" fill="none" stroke="var(--primary)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>}
+    <g stroke="var(--gradient-start)" strokeWidth="3" strokeLinecap="round"><path d="M38 51v18m-9-9h18M232 75v16m-8-8h16M218 20v12m-6-6h12"/></g>
   </svg>
 }
 type Sheet = {kind:'all'}|{kind:'evidence';index:number}|{kind:'defect';index:number}
@@ -149,7 +149,7 @@ function DecisionSheet({claim:c,sheet,onClose}:{claim:Claim;sheet:Sheet|null;onC
   return <Dialog open={sheet!==null} onOpenChange={v=>{if(!v)onClose()}}><DialogContent className="decision-sheet">
     <div className="sheet-handle"/>
     <DialogTitle className="text-2xl font-extrabold pr-8">{sheet?.kind==='evidence'?'Evidence details':defect?'Detected damage':'Claim details'}</DialogTitle>
-    <DialogDescription className="text-slate-600 mt-2">{c.item}</DialogDescription>
+    <DialogDescription className="text-muted mt-2">{c.item}</DialogDescription>
     <blockquote className="quote-detail">“{c.complaint}”</blockquote>
     {defect&&<div className="sheet-finding"><Badge>{defect.severity}</Badge><h3>{defect.type}</h3><p>{defect.description}</p></div>}
     {entries.map((e,i)=>e&&<div className="sheet-finding" key={i}><Badge variant={e.supports==='unclear'?'default':e.supports}>{supportLabels[e.supports]}</Badge><h3>{e.headline||e.finding}</h3><p>{e.finding}</p>{e.quote&&<blockquote className="quote-detail">“{e.quote}”</blockquote>}</div>)}
